@@ -1,5 +1,5 @@
 {
-  "id": "./",
+  "id": "/analyze/",
   "name": "Analyze",
   "short_name": "Analyze",
   "description": "Step through any chess game with Stockfish: who was winning, the best moves, and every blunder, mistake and great move.",

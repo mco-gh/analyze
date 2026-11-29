@@ -2,7 +2,7 @@
 // the app is always current and nothing needs bumping on release. Each response is also
 // saved, and the cache answers when the network can't. The files below are saved at
 // install so the app opens offline straight away; anything else is saved on first use.
-const CACHE = "analyze-v1";
+const CACHE = "analyze-v2";
 const PRECACHE = [
   "./",
   "./index.html",
