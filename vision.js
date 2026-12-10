@@ -5,9 +5,11 @@
 // downloaded the first time someone reads a picture.
 //
 // Claude is asked to copy the board down exactly as it appears, row by row from
-// the top of the picture, and to say separately which way round it is. Copying
-// what it sees is easier to get right than turning the board in its head, and
-// the turning is done here.
+// the top of the picture, and to say separately which edge of the picture
+// White sits at: the bottom, the top, or (in a photo taken from beside the
+// board) the left or right. Copying what it sees is easier to get right than
+// turning the board in its head; the turning is done here, so the board always
+// comes back the usual way round, White at the bottom.
 
 export const MODEL = 'claude-opus-5-5';
 export const KEY_URL = 'https://platform.claude.com/settings/keys';
@@ -25,8 +27,12 @@ const PROMPT = `This picture shows a chess position: a screenshot, a diagram fro
 1. Find the board's 8×8 grid of squares. Ignore anything around it (move lists, clocks, captured pieces, arrows, menus).
 2. Write the board as you see it, as 8 rows from the TOP of the picture to the BOTTOM, each read LEFT to RIGHT, exactly 8 characters per row:
    K Q R B N P for white pieces, k q r b n p for black pieces, and . for an empty square.
-   Don't rotate or flip anything: if the board is shown with black at the bottom, still copy it as it appears.
-3. Say whether white's side of the board is at the bottom of the picture. Coordinate letters and numbers along the edges decide it when they show (a1 is at the bottom left when white is at the bottom). Otherwise go by the position: where the kings are, which way the pawns have advanced. Diagrams nearly always have white at the bottom.
+   Don't rotate or flip anything: if the board is shown sideways or upside down, still copy it exactly as it appears.
+3. Say which edge of the picture White's side of the board (rank 1) is at: bottom, top, left or right. Photos of real boards are often taken from beside the board, with the players to the left and right. Use every clue:
+   - Coordinate letters and numbers along the edges, when they show: rank 1 is White's side, and a1 is on White's left.
+   - Square colors: each player has a light square in the corner on their right (h1 for White, a8 for Black). So if the light corners are at the bottom right and top left of the picture, White is at the bottom or the top; if they are at the bottom left and top right, White is at the left or the right.
+   - The pieces: each side's king and most of its pieces usually stay nearer its own edge, and pawns advance away from their own side. In the starting position, the queen stands on a square of her own color.
+   Screenshots and diagrams nearly always have White at the bottom.
 4. Say whose turn it is only if the picture shows it: a caption like "White to play" or "Black to move", a highlighted last move (the side that didn't just move is to play), or a turn indicator. Otherwise say unknown.
 
 Take care to:
@@ -56,7 +62,7 @@ export async function readBoard({ apiKey, image, onPhase = () => {}, signal }) {
   const schema = z.object({
     board_found: z.boolean(),
     rows: z.array(z.string()).describe('8 rows, top of the picture first, each exactly 8 characters from KQRBNPkqrbnp.'),
-    white_at_bottom: z.boolean(),
+    white_side: z.enum(['bottom', 'top', 'left', 'right']).describe('The edge of the picture that White\'s side of the board (rank 1) is at.'),
     side_to_move: z.enum(['white', 'black', 'unknown']),
     notes: z.string(),
   });
@@ -115,7 +121,7 @@ export async function readBoard({ apiKey, image, onPhase = () => {}, signal }) {
  * Rows that are too long or short are padded or cut, so one miscounted row
  * still gives a position to fix by hand.
  */
-export function toPosition({ rows, white_at_bottom: whiteAtBottom, side_to_move: side, notes }) {
+export function toPosition({ rows, white_side: whiteSide = 'bottom', side_to_move: side, notes }) {
   const seen = [];
   let fixed = 0;
   for (let r = 0; r < 8; r++) {
@@ -124,12 +130,23 @@ export function toPosition({ rows, white_at_bottom: whiteAtBottom, side_to_move:
     if (row.length !== 8) fixed++;
     seen.push(...row.padEnd(8, '.').slice(0, 8));
   }
-  const pictured = seen.map((c) => (c === '.' ? null : c));
-  // With black at the bottom, the picture is the board turned half way round.
-  const board = whiteAtBottom ? pictured : pictured.reverse();
+  // Square r, c of the picture (row from the top, column from the left) is
+  // square R, F of the board seen from White's side (R ranks down from rank 8,
+  // F files across from the a-file).
+  const place = {
+    bottom: (r, c) => [r, c],
+    top: (r, c) => [7 - r, 7 - c],
+    left: (r, c) => [7 - c, r],      // White on the left: rank 1 down the left edge, the a-file along the top
+    right: (r, c) => [c, 7 - r],     // White on the right: rank 1 down the right edge, the a-file along the bottom
+  }[whiteSide] ?? ((r, c) => [r, c]);
+  const board = Array(64).fill(null);
+  seen.forEach((ch, i) => {
+    const [R, F] = place(i >> 3, i & 7);
+    board[R * 8 + F] = ch === '.' ? null : ch;
+  });
   return {
     board,
-    orient: whiteAtBottom ? 'w' : 'b',
+    whiteSide,
     turn: side === 'black' ? 'b' : side === 'white' ? 'w' : null,
     notes: String(notes ?? '').trim(),
     fixed,

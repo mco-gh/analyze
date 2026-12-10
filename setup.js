@@ -380,7 +380,7 @@ export function initSetup({ onAnalyze, onBack, toast }) {
       castle = { K: true, Q: true, k: true, q: true };
       turn = result.turn ?? 'w';
       $('turn-help').hidden = Boolean(result.turn);
-      view = result.orient;
+      view = 'w';                 // always the usual way round, whichever way the picture was taken
       held = null;
       board.setView(view);
       pick('move');
