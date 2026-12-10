@@ -631,7 +631,8 @@ details.summary[open] .chevron { rotate: 90deg; }
 .acc-chip.b { background: #2c2541; color: #f7f4ff; }
 
 /* ══════════════ Setting up a position (setup.js) ══════════════ */
-.setup-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.setup-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.setup-row .btn { padding-inline: .6rem; }
 
 .setup { grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr) 18rem; }
 @media (max-width: 72rem) {

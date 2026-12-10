@@ -70,11 +70,11 @@
         <div class="setup-row">
           <button class="btn small" type="button" id="from-picture">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h2.200l1.500-2h5.600l1.500 2h2.200A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><circle cx="12" cy="13" r="3.500"/></svg>
-            From a picture
+            From picture
           </button>
           <button class="btn small ghost" type="button" id="set-up">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg>
-            Set up a position
+            Setup position
           </button>
         </div>
         <p class="waiting" id="loading" hidden><span class="pulse" aria-hidden="true"></span><span id="loading-text">Fetching the game…</span></p>
@@ -371,7 +371,7 @@
       <li>Or a <strong>FEN</strong>, to study a single position, optionally followed by moves.</li>
       <li>Or a Lichess game link: Analyze fetches the game from Lichess.</li>
       <li>Or nothing at all: <strong>Explorer mode</strong> starts from the opening position, and you make the moves for both sides, handy for studying openings. Each move is graded as you play it. Step back and play something else to start a new line from there.</li>
-      <li>Or a <strong>picture</strong> of a board (choose <strong>From a picture</strong>, or just paste or drop one on the page): a screenshot, a diagram from a book, or a photo of a real board. Claude, Anthropic’s AI, reads the position, using your own API key from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> (a picture costs a few cents). Cropping to the board helps. It can get a square wrong, so check the board against the picture before you analyze.</li>
+      <li>Or a <strong>picture</strong> of a board (choose <strong>From picture</strong>, or just paste or drop one on the page): a screenshot, a diagram from a book, or a photo of a real board. Claude, Anthropic’s AI, reads the position, using your own API key from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> (a picture costs a few cents). Cropping to the board helps. It can get a square wrong, so check the board against the picture before you analyze.</li>
       <li>Or <strong>set up a position</strong> by hand: pick a piece and tap squares, drag pieces around or off the board, and choose who’s to move and who can still castle. <strong>Edit this position</strong>, under any game, does the same from wherever you are.</li>
       <li>Links work too: <code>?pgn=</code>, <code>?moves=</code> and <code>?fen=</code> in the address load a game, <code>?ply=12</code> opens it at a move, and <code>?orient=black</code> turns the board, and <code>?setup</code> (with an optional <code>&amp;fen=</code>) opens the position editor.</li>
     </ul>

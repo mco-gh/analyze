@@ -13,7 +13,7 @@ It is a static app with no build step: open `index.html` from any web server. It
 - **A PGN file**, opened from disk.
 - **Nothing**: clicking Analyze with nothing pasted opens **Explorer mode**, the starting position with no moves, where you build a game move by move for both sides (for studying openings, say). Each move is graded as it's played; a move played earlier in the line replaces the moves after it. Its address is `?explore=<id>&moves=…`, and it's kept in Recent games.
 - **A picture of a board**: a screenshot, a book diagram or a photo, taken with the camera, chosen from disk, or pasted or dropped onto the page. Claude reads it (see below) and the position opens in the editor to check.
-- **A position set up by hand**, in the editor: "Set up a position" on the start screen, or "Edit this position" under any game.
+- **A position set up by hand**, in the editor: "Setup position" on the start screen, or "Edit this position" under any game.
 - **The address**: `?pgn=…`, `?moves=…` or `?fen=…` (with optional `&moves=…`) load a game, `?ply=N` opens it after N half-moves, and `?orient=black` turns the board, and `?setup` (with an optional `&fen=…`) opens the position editor. [Chess](https://mco.dev/chess/) uses this for its "Analyze this game" button.
 
 ## How it works
