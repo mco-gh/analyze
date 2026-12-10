@@ -13,7 +13,7 @@ export const MODEL = 'claude-opus-5-5';
 export const KEY_URL = 'https://platform.claude.com/settings/keys';
 
 export class AiError extends Error {
-  // kind: 'badkey' | 'credit' | 'quota' | 'network' | 'blocked' | 'bad' | 'noboard'
+  // kind: 'badkey' | 'credit' | 'quota' | 'network' | 'timeout' | 'cutoff' | 'cancelled' | 'blocked' | 'bad' | 'noboard'
   constructor(kind, detail) { super(detail || kind); this.kind = kind; }
 }
 
@@ -36,13 +36,23 @@ Take care to:
 
 If there is no chess board in the picture, say so and leave the rows empty. Use notes, in a sentence or two, for any squares you weren't sure of (name them, like e4); leave it empty if you were sure of everything.`;
 
-/** Ask Claude to read a board. image: { data (base64), mediaType }. */
-export async function readBoard({ apiKey, image }) {
+// How long one attempt may take before giving up, and how many times to try again.
+// (The SDK's own defaults, 10 minutes and two retries, can leave the page
+// waiting for half an hour on a stalled connection.)
+const TIMEOUT_MS = 180_000;
+const RETRIES = 1;
+
+/**
+ * Ask Claude to read a board. image: { data (base64), mediaType }.
+ * onPhase('sending' | 'looking' | 'writing') reports progress as the reply
+ * streams in; signal (an AbortSignal) cancels.
+ */
+export async function readBoard({ apiKey, image, onPhase = () => {}, signal }) {
   const { Anthropic, betaZodOutputFormat, z } = await loadSdk();
   // dangerouslyAllowBrowser: the SDK refuses to run in a page by default, because a
   // key shipped with a site is exposed to every visitor. Here the key is the
   // user's own, typed in by them, so the usual objection does not apply.
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, timeout: TIMEOUT_MS, maxRetries: RETRIES });
   const schema = z.object({
     board_found: z.boolean(),
     rows: z.array(z.string()).describe('8 rows, top of the picture first, each exactly 8 characters from KQRBNPkqrbnp.'),
@@ -50,11 +60,14 @@ export async function readBoard({ apiKey, image }) {
     side_to_move: z.enum(['white', 'black', 'unknown']),
     notes: z.string(),
   });
+  const started = performance.now();
   let response;
   try {
-    response = await client.beta.messages.parse({
+    onPhase('sending');
+    // Streamed, so the page can show what's happening instead of waiting in silence.
+    const stream = client.beta.messages.stream({
       model: MODEL,
-      max_tokens: 16000,
+      max_tokens: 32000,          // room to think and still answer; streaming keeps a big budget safe
       messages: [{
         role: 'user',
         content: [
@@ -62,22 +75,37 @@ export async function readBoard({ apiKey, image }) {
           { type: 'text', text: PROMPT },
         ],
       }],
-      output_config: { effort: 'high', format: betaZodOutputFormat(schema) },
+      // Medium effort (Opus 5.5's default): at high effort it can deliberate over
+      // every square for minutes, for little gain on a task that is mostly seeing.
+      output_config: { effort: 'medium', format: betaZodOutputFormat(schema) },
       // If the model declines for policy reasons, let the API retry on its default fallback model.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-    });
+    }, { signal });
+    for await (const event of stream) {
+      if (event.type === 'content_block_start') onPhase(event.content_block.type === 'text' ? 'writing' : 'looking');
+    }
+    response = await stream.finalMessage();
   } catch (error) {
+    if (error instanceof Anthropic.APIUserAbortError || signal?.aborted) throw new AiError('cancelled');
     if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) throw new AiError('badkey', error.message);
     if (error instanceof Anthropic.RateLimitError) throw new AiError('quota', error.message);
     if (error instanceof Anthropic.BadRequestError && /credit balance/i.test(error.message)) throw new AiError('credit', error.message);
+    if (error instanceof Anthropic.APIConnectionTimeoutError) throw new AiError('timeout', error.message);
     if (error instanceof Anthropic.APIConnectionError) throw new AiError('network', error.message);
-    if (error instanceof Anthropic.APIError) throw new AiError('bad', error.message);
+    if (error instanceof Anthropic.APIError) throw new AiError('bad', `${error.status ?? ''} ${error.message}`.trim());
+    // The SDK checks the streamed answer against the schema itself.
+    if (/structured output/i.test(error?.message ?? '')) throw new AiError('bad', 'its reply wasn’t the expected JSON');
     throw error;
+  } finally {
+    console.info(`Analyze: Claude took ${((performance.now() - started) / 1000).toFixed(1)}s`, response?.usage ?? '');
   }
   if (response.stop_reason === 'refusal') throw new AiError('blocked');
-  const out = response.parsed_output;
-  if (response.stop_reason === 'max_tokens' || !out) throw new AiError('bad', 'Unreadable reply');
+  if (response.stop_reason === 'max_tokens') throw new AiError('cutoff', `stopped after ${response.usage?.output_tokens} tokens`);
+  // Read the JSON answer and check it against the schema ourselves.
+  const text = response.content.filter((block) => block.type === 'text').map((block) => block.text).join('');
+  let out;
+  try { out = schema.parse(JSON.parse(text)); } catch { console.warn('Analyze: Claude replied', text); throw new AiError('bad', 'its reply wasn’t the expected JSON'); }
   if (!out.board_found) throw new AiError('noboard');
   return toPosition(out);
 }

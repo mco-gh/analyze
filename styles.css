@@ -696,3 +696,5 @@ details.summary[open] .chevron { rotate: 90deg; }
 }
 .read-row { display: grid; gap: .7rem; }
 #camera-video { inline-size: 100%; max-block-size: 60dvh; border-radius: 14px; background: #000; }
+.reading { flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.reading .link-btn { margin-inline-start: auto; }

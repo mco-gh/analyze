@@ -193,7 +193,7 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     setTimeout(() => { tip.textContent = ''; }, 1800);
   });
   $('analyze-pos').addEventListener('click', () => { if (!problem()) onAnalyze(fen(), view); });
-  $('setup-back').addEventListener('click', () => { stopCamera(); reading++; onBack(); });
+  $('setup-back').addEventListener('click', () => { stopCamera(); cancelRead?.(); reading++; onBack(); });
 
   // ── The picture ──
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -252,6 +252,7 @@ export function initSetup({ onAnalyze, onBack, toast }) {
   function showPicture(next) {
     if (picture?.url) URL.revokeObjectURL(picture.url);
     picture = next;
+    cancelRead?.();
     reading++;
     $('drop').hidden = Boolean(picture);
     $('crop-wrap').hidden = !picture;
@@ -331,8 +332,13 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     network: 'Couldn’t reach Anthropic. Check your connection and try again.',
     blocked: 'Claude wouldn’t read this picture. Try another one.',
     noboard: 'Claude couldn’t find a chess board in that picture. Try cropping to the board, or another picture.',
+    timeout: 'Claude took too long to answer. Try again, or crop the picture to just the board.',
+    cutoff: 'Claude ran out of room before it finished. Try again, or crop the picture to just the board.',
     bad: 'Claude’s answer didn’t make sense. Try again, or crop the picture to just the board.',
   };
+  const PHASES = { sending: 'Sending the picture to Claude…', looking: 'Claude is studying the board…', writing: 'Claude is writing down the position…' };
+  let cancelRead = null;
+  $('read-cancel').addEventListener('click', () => cancelRead?.());
 
   $('read-btn').addEventListener('click', async () => {
     if (!picture) return;
@@ -342,12 +348,33 @@ export function initSetup({ onAnalyze, onBack, toast }) {
       setKey(typed);
     }
     const run = ++reading;
+    const abort = new AbortController();
+    // What Claude is doing, and for how long.
+    let phase = 'sending';
+    const began = Date.now();
+    const tick = () => {
+      const secs = Math.round((Date.now() - began) / 1000);
+      $('reading-text').textContent = `${PHASES[phase]} ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    };
+    tick();
+    const clock = setInterval(tick, 1000);
+
+    // Cancel puts the screen back at once, without waiting for the connection to close.
+    cancelRead = () => {
+      abort.abort();
+      if (run !== reading) return;
+      reading++;
+      cancelRead = null;
+      clearInterval(clock);
+      $('read-btn').disabled = false;
+      $('reading').hidden = true;
+    };
     $('read-btn').disabled = true;
     $('reading').hidden = false;
     $('read-error').hidden = true;
     try {
       const [{ readBoard }, image] = await Promise.all([import('./vision.js'), encode()]);
-      const result = await readBoard({ apiKey: getKey(), image });
+      const result = await readBoard({ apiKey: getKey(), image, signal: abort.signal, onPhase: (p) => { phase = p; tick(); } });
       if (run !== reading) return;
       squares = result.board;
       castle = { K: true, Q: true, k: true, q: true };
@@ -364,10 +391,15 @@ export function initSetup({ onAnalyze, onBack, toast }) {
       toast('Done. Check the board against the picture and fix any squares.');
     } catch (error) {
       if (run !== reading) return;
+      if (error.kind === 'cancelled') return;
       if (error.kind === 'badkey') { setKey(''); $('key-field').hidden = false; $('key-input').value = ''; }
-      $('read-error').textContent = MESSAGES[error.kind] ?? `Something went wrong: ${error.message}`;
+      console.warn('Analyze: reading the board failed:', error.kind, error.message);
+      const detail = ['bad', 'cutoff'].includes(error.kind) && error.message !== error.kind ? ` (${error.message})` : '';
+      $('read-error').textContent = (MESSAGES[error.kind] ?? `Something went wrong: ${error.message}`) + detail;
       $('read-error').hidden = false;
     } finally {
+      clearInterval(clock);
+      if (run === reading) cancelRead = null;
       if (run === reading) {
         $('read-btn').disabled = false;
         $('reading').hidden = true;

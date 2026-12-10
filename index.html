@@ -131,7 +131,7 @@
           <span class="help">Claude reads the picture with your own key, from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. It’s kept in this browser only. Reading a picture costs a few cents.</span>
         </label>
         <button class="btn primary" type="button" id="read-btn"><span aria-hidden="true">✨</span> Read the board</button>
-        <p class="waiting" id="reading" hidden><span class="pulse" aria-hidden="true"></span><span>Claude is reading the board. This takes about half a minute…</span></p>
+        <div class="waiting reading" id="reading" hidden><span class="pulse" aria-hidden="true"></span><span id="reading-text" role="status"></span><button class="link-btn" type="button" id="read-cancel">Cancel</button></div>
         <p class="error" id="read-error" role="alert" hidden></p>
       </div>
     </section>
