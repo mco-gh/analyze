@@ -9,6 +9,7 @@ import { Board, pieceEl, pieceSVG, redrawPieces } from './board.js';
 import { PIECE_STYLES, setPieceStyle, pieceStyle } from './pieces.js';
 import { SAMPLES } from './samples.js';
 import { loadOpenings, openingOf } from './openings.js';
+import { initSetup, getKey, setKey } from './setup.js';
 
 const $ = (id) => document.getElementById(id);
 const TITLE = document.title;
@@ -494,6 +495,7 @@ function toStart() {
   sweepRun++;
   sweeper.stop();
   liveToken++;
+  clearTimeout(liveTimer);
   live.stop();
   cancelPromo?.();
   history.replaceState(null, '', location.pathname);
@@ -956,7 +958,7 @@ function renderEvalBar() {
 function renderSeats() {
   const { pos } = here();
   const names = playerNames();
-  const taken = Chess.captures(pos.board);
+  const taken = Chess.captures(pos.board, game.startFen === Chess.START_FEN ? null : game.start.board);
   for (const [id, color] of [['seat-bottom', orient], ['seat-top', Chess.other(orient)]]) {
     const seat = $(id);
     const chip = pieceEl(color === 'w' ? 'K' : 'k');
@@ -1294,6 +1296,61 @@ for (const button of document.querySelectorAll('[data-copy]')) {
   });
 }
 
+// ── Setting up a position, by hand or from a picture (setup.js) ─────────────
+const setup = initSetup({
+  toast,
+  onAnalyze(fen, view) {
+    $('setup').hidden = true;
+    load(fen, { orient: view });
+  },
+  onBack() {
+    $('setup').hidden = true;
+    $('start').hidden = false;
+    history.replaceState(null, '', location.pathname);
+    document.title = TITLE;
+  },
+});
+
+function openSetup(options = {}) {
+  if (game) toStart();
+  $('start').hidden = true;
+  $('review').hidden = true;
+  $('setup').hidden = false;
+  history.replaceState(null, '', `${location.pathname}?setup`);
+  document.title = `Set up a position · ${TITLE}`;
+  scrollTo(0, 0);
+  setup.open(options);
+}
+
+$('from-picture').addEventListener('click', () => openSetup());
+$('set-up').addEventListener('click', () => openSetup({ fen: Chess.START_FEN }));
+$('edit-here').addEventListener('click', () => openSetup({ fen: Chess.toFEN(here().pos), orient }));
+
+// A picture pasted or dropped on the start screen opens it for reading.
+const pictureIn = (list) => [...(list ?? [])].find((f) => f.type.startsWith('image/'));
+document.addEventListener('paste', (event) => {
+  if ($('start').hidden) return;
+  const file = pictureIn(event.clipboardData?.files);
+  if (!file) return;
+  event.preventDefault();
+  openSetup({ image: file });
+});
+$('start').addEventListener('dragover', (event) => {
+  if ([...(event.dataTransfer?.items ?? [])].some((i) => i.type.startsWith('image/'))) event.preventDefault();
+});
+$('start').addEventListener('drop', (event) => {
+  const file = pictureIn(event.dataTransfer?.files);
+  if (!file) return;
+  event.preventDefault();
+  openSetup({ image: file });
+});
+
+// The Claude key, also editable in Settings.
+$('settings-key').value = getKey();
+$('settings-key').addEventListener('change', () => setKey($('settings-key').value));
+$('settings').addEventListener('close', () => setKey($('settings-key').value));
+document.querySelector('[commandfor="settings"]').addEventListener('click', () => { $('settings-key').value = getKey(); });
+
 // ── Dialogs ──────────────────────────────────────────────────────────────────
 for (const dialog of document.querySelectorAll('dialog')) {
   for (const button of dialog.querySelectorAll('[data-close]')) button.addEventListener('click', () => dialog.close());
@@ -1337,7 +1394,9 @@ if (!('CommandEvent' in window)) {
   const wanted = ['b', 'black'].includes(orientParam) ? 'b' : ['w', 'white'].includes(orientParam) ? 'w' : null;
   const text = pgn ?? (fen ? `${fen}\n${moves ?? ''}` : moves);
   showRecent();
-  if (params.has('explore')) {
+  if (params.has('setup')) {
+    openSetup({ fen, orient: wanted ?? 'w' });
+  } else if (params.has('explore')) {
     load(text ?? '', { ply: params.get('ply'), orient: wanted, explorer: params.get('explore') || true });
   } else if (text) {
     $('game-text').value = text;

@@ -2,7 +2,7 @@
 
 Chess game analysis in the browser, at [mco.dev/analyze](https://mco.dev/analyze/). Paste a game and step through it with Stockfish: who was winning at every point, the engine's best moves, and every great move, inaccuracy, mistake and blunder, with an accuracy score for each player.
 
-It is a static app with no build step: open `index.html` from any web server. It is made of plain HTML, CSS and JavaScript modules, and nothing leaves the browser.
+It is a static app with no build step: open `index.html` from any web server. It is made of plain HTML, CSS and JavaScript modules, and nothing leaves the browser, except a picture of a board that you ask Claude to read (see below).
 
 ## Loading a game
 
@@ -12,7 +12,9 @@ It is a static app with no build step: open `index.html` from any web server. It
 - **A Lichess game link**: the game is fetched from Lichess's public export API.
 - **A PGN file**, opened from disk.
 - **Nothing**: clicking Analyze with nothing pasted opens **Explorer mode**, the starting position with no moves, where you build a game move by move for both sides (for studying openings, say). Each move is graded as it's played; a move played earlier in the line replaces the moves after it. Its address is `?explore=<id>&moves=…`, and it's kept in Recent games.
-- **The address**: `?pgn=…`, `?moves=…` or `?fen=…` (with optional `&moves=…`) load a game, `?ply=N` opens it after N half-moves, and `?orient=black` turns the board. [Chess](https://mco.dev/chess/) uses this for its "Analyze this game" button.
+- **A picture of a board**: a screenshot, a book diagram or a photo, taken with the camera, chosen from disk, or pasted or dropped onto the page. Claude reads it (see below) and the position opens in the editor to check.
+- **A position set up by hand**, in the editor: "Set up a position" on the start screen, or "Edit this position" under any game.
+- **The address**: `?pgn=…`, `?moves=…` or `?fen=…` (with optional `&moves=…`) load a game, `?ply=N` opens it after N half-moves, and `?orient=black` turns the board, and `?setup` (with an optional `&fen=…`) opens the position editor. [Chess](https://mco.dev/chess/) uses this for its "Analyze this game" button.
 
 ## How it works
 
@@ -24,6 +26,14 @@ It is a static app with no build step: open `index.html` from any web server. It
 - **Saved in the browser**: the last dozen games reviewed, with their evaluations, so reopening one is instant, plus settings. Colors and piece style default to whatever was chosen in Chess.
 
 `chess.js` (the rules, plus FEN and SAN), `board.js` and `pieces.js` come from Chess, extended here with FEN, SAN parsing, arrows and move badges.
+
+## Reading pictures of boards
+
+`setup.js` is the position editor: an editable board (pick a piece and tap squares; drag pieces, or drag them off the board to remove them), who's to move, castling rights and a live FEN, with the reason when a position can't be analyzed (no king, a pawn on the back rank, the side not to move in check). It also takes the picture: the camera (the phone's own camera through the file picker; a webcam through `getUserMedia` on a computer), a file, the clipboard, or a drop. Drag across the picture to crop it to the board.
+
+`vision.js` sends the picture, cropped and scaled to at most 1568 px, to Claude Opus 5.5 with the user's own Anthropic API key, straight from the browser (as in Quiz and Bookshelf): there is no server of ours in between, and the key is kept in localStorage (`analyze-claude-key`) and can be changed in Settings. Structured output asks for the 8 rows exactly as they appear in the picture, top to bottom, plus whether white is at the bottom and whose turn the picture shows, if it shows one. Copying what it sees is more reliable than asking the model to turn the board round; `toPosition()` does that. Claude's notes about squares it wasn't sure of are shown beside the board.
+
+The Anthropic SDK and Zod are bundled into `vendor/anthropic.js` by `build/` (`cd build && npm install && npm run build`), and the page only downloads it the first time a picture is read.
 
 ## Install on a phone
 

@@ -629,3 +629,69 @@ details.summary[open] .chevron { rotate: 90deg; }
 .acc-chip { display: inline-block; min-inline-size: 2rem; padding: .05rem .4rem; border-radius: 7px; text-align: center; font-weight: 900; font-size: .9rem; }
 .acc-chip.w { background: #f7f4ff; color: #2c2541; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
 .acc-chip.b { background: #2c2541; color: #f7f4ff; }
+
+/* ══════════════ Setting up a position (setup.js) ══════════════ */
+.setup-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+
+.setup { grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr) 18rem; }
+@media (max-width: 72rem) {
+  .setup { grid-template-columns: minmax(0, 1fr) 18rem; }
+  .setup .shot { grid-column: 1 / -1; }
+}
+@media (max-width: 52rem) { .setup { grid-template-columns: minmax(0, 1fr); } }
+.setup .board-wrap { inline-size: min(100%, max(18rem, 100dvh - 12rem)); }
+.setup-side { display: grid; gap: .9rem; align-content: start; }
+.setup-side legend, .legend { display: block; font-weight: 800; padding: 0; margin-block-end: .35rem; }
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+.castling { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 0 .8rem; }
+.castle-side { font-weight: 700; color: var(--ink-soft); }
+.castling legend { grid-column: 1 / -1; }
+.check:has(input:disabled) { opacity: .45; cursor: default; }
+.setup-tools { display: flex; flex-wrap: wrap; gap: .4rem; }
+.setup-side .error { font-size: .9rem; }
+.notes { padding: .6rem .8rem; border-radius: 14px; background: var(--surface-2); font-size: .9rem; }
+
+.fen-field input, .key-field input {
+  inline-size: 100%; padding: .55rem .75rem; border: 2px solid var(--line); border-radius: 14px;
+  background: var(--surface-2); color: var(--ink); font: 500 .85rem/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+}
+.fen-field input:focus-visible, .key-field input:focus-visible { outline: none; border-color: var(--violet); }
+.key-field { display: grid; gap: .35rem; }
+
+/* The pieces to place, and the move and remove tools. */
+.palette { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; inline-size: min(100%, 26rem); }
+.tool {
+  display: grid; place-items: center; aspect-ratio: 1; padding: .2rem;
+  border: 2px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer;
+}
+.tool:hover { border-color: var(--violet); }
+.tool[aria-pressed="true"] { border-color: var(--violet); background: var(--surface-2); box-shadow: 0 0 0 2px var(--violet); }
+.tool .pc { inline-size: 100%; block-size: 100%; }
+.tool > svg { inline-size: 60%; block-size: 60%; }
+.tool:nth-child(n+2):nth-child(-n+7) { background: var(--sq-dark); }
+.tool:nth-child(n+8):nth-child(-n+13) { background: var(--sq-light); }
+.palette-help { text-align: center; min-block-size: 2.6em; }
+#edit-board .sq { cursor: pointer; }
+
+/* The picture: a place to drop one, then the picture with a crop box over it. */
+.shot { align-content: start; gap: .8rem; padding: 1rem; background: var(--surface); box-shadow: var(--shadow); border-radius: var(--radius); }
+.drop {
+  display: grid; justify-items: center; gap: .7rem; padding: 1.4rem 1rem; text-align: center;
+  border: 2px dashed var(--line); border-radius: 18px; transition: border-color .15s, background-color .15s;
+}
+.shot.over .drop, .shot.over .crop { border-color: var(--violet); background: var(--surface-2); }
+.drop-icon { inline-size: 2.6rem; block-size: 2.6rem; color: var(--violet); }
+.drop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.crop-wrap { display: grid; gap: .4rem; }
+.crop {
+  position: relative; overflow: hidden; border-radius: 14px; border: 2px solid transparent;
+  touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; line-height: 0;
+}
+.crop { justify-self: center; inline-size: fit-content; max-inline-size: 100%; }
+.crop img { display: block; max-inline-size: 100%; max-block-size: 60dvh; }
+.crop-box {
+  position: absolute; border: 2px solid #fff; border-radius: 4px; pointer-events: none;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .5), 0 0 0 100vmax rgb(20 12 50 / .55);
+}
+.read-row { display: grid; gap: .7rem; }
+#camera-video { inline-size: 100%; max-block-size: 60dvh; border-radius: 14px; background: #000; }

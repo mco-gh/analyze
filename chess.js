@@ -297,8 +297,13 @@ export function parseMove(pos, text, legal = legalMoves(pos)) {
 /**
  * What each side has taken, and who is ahead.
  * { w: pieces white captured, b: pieces black captured, lead: points white is ahead }
+ * `start` is the board the game began from, when it wasn't the usual one.
  */
-export function captures(board) {
+export function captures(board, start = null) {
+  // Counted from where the game began: the usual starting position, or a set-up one.
+  const begin = start ? {} : null;
+  for (const piece of start ?? []) if (piece) begin[piece] = (begin[piece] ?? 0) + 1;
+  const had = (piece) => (begin ? begin[piece] ?? 0 : START_COUNT[piece.toLowerCase()]);
   const count = {};
   let lead = 0;
   for (const piece of board) {
@@ -308,7 +313,7 @@ export function captures(board) {
   }
   const lost = (color) => [...'qrbnp'].flatMap((type) => {
     const piece = color === 'w' ? type.toUpperCase() : type;
-    return Array(Math.max(0, START_COUNT[type] - (count[piece] ?? 0))).fill(piece);
+    return Array(Math.max(0, had(piece) - (count[piece] ?? 0))).fill(piece);
   });
   return { w: lost('b'), b: lost('w'), lead };
 }

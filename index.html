@@ -67,6 +67,16 @@
           <span aria-hidden="true">🔍</span> Analyze
         </button>
         <p class="hint">Nothing to paste? Click Analyze to start from the opening position and build a game move by move in Explorer mode.</p>
+        <div class="setup-row">
+          <button class="btn small" type="button" id="from-picture">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h2.200l1.500-2h5.600l1.500 2h2.200A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><circle cx="12" cy="13" r="3.500"/></svg>
+            From a picture
+          </button>
+          <button class="btn small ghost" type="button" id="set-up">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg>
+            Set up a position
+          </button>
+        </div>
         <p class="waiting" id="loading" hidden><span class="pulse" aria-hidden="true"></span><span id="loading-text">Fetching the game…</span></p>
         <p class="error" id="load-error" role="alert" hidden></p>
       </form>
@@ -79,9 +89,107 @@
         <ol class="recent" id="recent"></ol>
       </div>
 
-      <p class="privacy">Stockfish runs right here in your browser. Your games aren’t uploaded anywhere.</p>
+      <p class="privacy">Stockfish runs right here in your browser. Your games aren’t uploaded anywhere. Only a picture you ask Claude to read leaves your device, sent straight to Anthropic with your own key.</p>
     </section>
   </main>
+
+  <!-- ───────────── Set up a position (by hand or from a picture) ───────────── -->
+  <main id="setup" class="game setup" hidden>
+    <section class="panel shot" id="shot" aria-labelledby="shot-title">
+      <div class="panel-head">
+        <h2 id="shot-title">Picture</h2>
+        <button class="link-btn" type="button" id="shot-clear" hidden>Use another</button>
+      </div>
+
+      <div class="drop" id="drop">
+        <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h2.200l1.500-2h5.600l1.500 2h2.200A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><circle cx="12" cy="13" r="3.500"/></svg>
+        <p><strong>A picture of a chess board</strong><br>a screenshot, a diagram or a photo</p>
+        <div class="drop-actions">
+          <button class="btn small primary" type="button" id="shot-camera" hidden>Take a photo</button>
+          <label class="btn small file-btn">
+            Choose a picture
+            <input type="file" id="shot-file" accept="image/*">
+          </label>
+          <button class="btn small" type="button" id="shot-paste" hidden>Paste</button>
+        </div>
+        <p class="help" id="drop-help">You can also paste or drop a picture here.</p>
+        <input type="file" id="shot-capture" accept="image/*" capture="environment" hidden>
+      </div>
+
+      <div class="crop-wrap" id="crop-wrap" hidden>
+        <div class="crop" id="crop">
+          <img id="shot-img" alt="Your picture" draggable="false">
+          <div class="crop-box" id="crop-box" hidden></div>
+        </div>
+        <p class="help" id="crop-help">If there’s more than the board in the picture, drag across the board to crop to it.</p>
+      </div>
+
+      <div class="read-row" id="read-row" hidden>
+        <label class="key-field" id="key-field" hidden>
+          <span class="legend">Your Claude API key</span>
+          <input type="password" id="key-input" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+          <span class="help">Claude reads the picture with your own key, from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. It’s kept in this browser only. Reading a picture costs a few cents.</span>
+        </label>
+        <button class="btn primary" type="button" id="read-btn"><span aria-hidden="true">✨</span> Read the board</button>
+        <p class="waiting" id="reading" hidden><span class="pulse" aria-hidden="true"></span><span>Claude is reading the board. This takes about half a minute…</span></p>
+        <p class="error" id="read-error" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section class="table setup-table" aria-labelledby="pos-title">
+      <h2 id="pos-title" class="visually-hidden">Position</h2>
+      <div class="board-wrap"><div id="edit-board"></div></div>
+      <div class="palette" id="palette" role="toolbar" aria-label="Pieces to place"></div>
+      <p class="help palette-help" id="palette-help"></p>
+    </section>
+
+    <aside class="side setup-side" aria-label="Position details">
+      <p class="notes" id="read-notes" hidden></p>
+
+      <fieldset>
+        <legend>To move</legend>
+        <div class="segmented two"><label><input type="radio" name="turn" value="w" checked><span>White</span></label><label><input type="radio" name="turn" value="b"><span>Black</span></label></div>
+        <p class="help" id="turn-help" hidden>The picture doesn’t show whose turn it is, so check this.</p>
+      </fieldset>
+
+      <fieldset class="castling">
+        <legend>Castling still allowed</legend>
+        <span class="castle-side">White</span>
+        <label class="check"><input type="checkbox" data-castle="K" aria-label="White can castle short"> O-O</label>
+        <label class="check"><input type="checkbox" data-castle="Q" aria-label="White can castle long"> O-O-O</label>
+        <span class="castle-side">Black</span>
+        <label class="check"><input type="checkbox" data-castle="k" aria-label="Black can castle short"> O-O</label>
+        <label class="check"><input type="checkbox" data-castle="q" aria-label="Black can castle long"> O-O-O</label>
+      </fieldset>
+
+      <label class="fen-field">
+        <span class="legend">FEN</span>
+        <input id="fen-input" spellcheck="false" autocomplete="off" autocapitalize="off">
+      </label>
+      <p class="error" id="fen-problem" hidden></p>
+
+      <div class="setup-tools">
+        <button class="btn small ghost" type="button" id="edit-flip">Flip</button>
+        <button class="btn small ghost" type="button" id="edit-start">Start position</button>
+        <button class="btn small ghost" type="button" id="edit-clear">Clear</button>
+        <span class="copy"><button class="btn small ghost" type="button" id="fen-copy">Copy FEN</button><span class="tip" role="status"></span></span>
+      </div>
+
+      <button class="btn primary big" type="button" id="analyze-pos"><span aria-hidden="true">🔍</span> Analyze this position</button>
+      <button class="btn small" type="button" id="setup-back">Back</button>
+    </aside>
+  </main>
+
+  <!-- ───────────── Camera (computers with a webcam) ───────────── -->
+  <dialog id="camera" class="sheet wide" aria-labelledby="camera-title">
+    <h2 id="camera-title">Take a photo</h2>
+    <video id="camera-video" playsinline muted></video>
+    <p class="error" id="camera-error" role="alert" hidden></p>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close>Cancel</button>
+      <button class="btn primary" type="button" id="camera-snap">Take the photo</button>
+    </div>
+  </dialog>
 
   <!-- ───────────── Review ───────────── -->
   <main id="review" class="game review" hidden>
@@ -187,6 +295,7 @@
         <span class="copy"><button class="btn small ghost" type="button" data-copy="pgn">Copy PGN</button><span class="tip" role="status"></span></span>
         <span class="copy"><button class="btn small ghost" type="button" data-copy="fen">Copy FEN</button><span class="tip" role="status"></span></span>
         <span class="copy"><button class="btn small ghost" type="button" data-copy="link">Copy link</button><span class="tip" role="status"></span></span>
+        <button class="btn small ghost" type="button" id="edit-here">Edit this position</button>
         <button class="btn small" type="button" id="another">Load another game</button>
       </div>
     </aside>
@@ -213,6 +322,15 @@
       <legend>On the board</legend>
       <label class="check"><input type="checkbox" id="opt-arrows"> Arrows for the best move</label>
       <label class="check"><input type="checkbox" id="opt-badges"> Badges on graded moves</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Reading pictures</legend>
+      <label class="key-field">
+        <span>Your Claude API key</span>
+        <input type="password" id="settings-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+      </label>
+      <p class="help">Claude (Opus 5.5) reads pictures of boards with your own key, from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. It’s kept in this browser only and sent only to Anthropic.</p>
     </fieldset>
 
     <fieldset class="piece-styles">
@@ -244,7 +362,7 @@
   <!-- ───────────── Info ───────────── -->
   <dialog id="info" class="sheet wide" aria-labelledby="info-title" closedby="any">
     <h2 id="info-title">About Analyze</h2>
-    <p>Analyze takes a chess game and goes through it with <a href="https://stockfishchess.org/" target="_blank" rel="noopener">Stockfish</a>, the free, open-source chess engine, running right in your browser. There’s no account and nothing is uploaded.</p>
+    <p>Analyze takes a chess game and goes through it with <a href="https://stockfishchess.org/" target="_blank" rel="noopener">Stockfish</a>, the free, open-source chess engine, running right in your browser. There’s no account and nothing is uploaded, except a picture you ask Claude to read (below).</p>
 
     <h3>Loading a game</h3>
     <ul>
@@ -253,7 +371,9 @@
       <li>Or a <strong>FEN</strong>, to study a single position, optionally followed by moves.</li>
       <li>Or a Lichess game link: Analyze fetches the game from Lichess.</li>
       <li>Or nothing at all: <strong>Explorer mode</strong> starts from the opening position, and you make the moves for both sides, handy for studying openings. Each move is graded as you play it. Step back and play something else to start a new line from there.</li>
-      <li>Links work too: <code>?pgn=</code>, <code>?moves=</code> and <code>?fen=</code> in the address load a game, <code>?ply=12</code> opens it at a move, and <code>?orient=black</code> turns the board.</li>
+      <li>Or a <strong>picture</strong> of a board (choose <strong>From a picture</strong>, or just paste or drop one on the page): a screenshot, a diagram from a book, or a photo of a real board. Claude, Anthropic’s AI, reads the position, using your own API key from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> (a picture costs a few cents). Cropping to the board helps. It can get a square wrong, so check the board against the picture before you analyze.</li>
+      <li>Or <strong>set up a position</strong> by hand: pick a piece and tap squares, drag pieces around or off the board, and choose who’s to move and who can still castle. <strong>Edit this position</strong>, under any game, does the same from wherever you are.</li>
+      <li>Links work too: <code>?pgn=</code>, <code>?moves=</code> and <code>?fen=</code> in the address load a game, <code>?ply=12</code> opens it at a move, and <code>?orient=black</code> turns the board, and <code>?setup</code> (with an optional <code>&amp;fen=</code>) opens the position editor.</li>
     </ul>
 
     <h3>Reading the review</h3>
