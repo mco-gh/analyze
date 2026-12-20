@@ -31,14 +31,14 @@ const cpOf = (score) => {
 };
 
 export const KINDS = {
-  great: { name: 'Great move', glyph: '!', tone: 'great' },
-  best: { name: 'Best move', glyph: '★', tone: 'best' },
-  excellent: { name: 'Excellent', glyph: '', tone: 'good' },
-  good: { name: 'Good', glyph: '', tone: 'ok' },
-  forced: { name: 'Only move', glyph: '□', tone: 'ok' },
-  inaccuracy: { name: 'Inaccuracy', glyph: '?!', tone: 'inaccuracy' },
-  mistake: { name: 'Mistake', glyph: '?', tone: 'mistake' },
-  blunder: { name: 'Blunder', glyph: '??', tone: 'blunder' },
+  great: { glyph: '!', tone: 'great' },
+  best: { glyph: '★', tone: 'best' },
+  excellent: { glyph: '', tone: 'good' },
+  good: { glyph: '', tone: 'ok' },
+  forced: { glyph: '□', tone: 'ok' },
+  inaccuracy: { glyph: '?!', tone: 'inaccuracy' },
+  mistake: { glyph: '?', tone: 'mistake' },
+  blunder: { glyph: '??', tone: 'blunder' },
 };
 export const ORDER = ['great', 'best', 'excellent', 'good', 'forced', 'inaccuracy', 'mistake', 'blunder'];
 
@@ -47,7 +47,8 @@ export const ORDER = ['great', 'best', 'excellent', 'good', 'forced', 'inaccurac
  * ({ score, best, second }: white-relative scores and the engine's top move),
  * `ply` the move itself ({ move, uci }), `mover` its color, `legal` how many moves
  * there were to choose from, and `prev` the move before (to spot recaptures).
- * Returns { kind, loss (chance points), accuracy (0–100), cpLoss, note }.
+ * Returns { kind, loss (chance points), accuracy (0–100), cpLoss, note }, where note
+ * is null or { id, n }: the text `note.<id>` in languages/, about a mate in n.
  */
 export function grade({ before, after, ply, mover, legal, prev }) {
   const was = chanceFor(before.score, mover);
@@ -74,14 +75,15 @@ export function grade({ before, after, ply, mover, legal, prev }) {
   else kind = 'blunder';
 
   // Mates found, missed and allowed say more than chances do.
-  let note = '';
+  let note = null;
+  const say = (id, { mate } = {}) => ({ id, n: mate && Math.abs(mate) });
   const myMate = (s) => s.mate !== undefined && s.mate * sign > 0;
   const theirMate = (s) => s.mate !== undefined && s.mate * sign < 0;
-  if (after.score.win) note = after.score.win === mover ? 'Checkmate!' : '';
-  else if (myMate(before.score) && !myMate(after.score)) note = `Missed a forced mate in ${Math.abs(before.score.mate)}.`;
-  else if (theirMate(after.score) && !theirMate(before.score)) note = loss >= 5 ? `Allows a forced mate in ${Math.abs(after.score.mate)}.` : `The game was already lost, and now there’s a forced mate in ${Math.abs(after.score.mate)}.`;
-  else if (myMate(after.score) && !myMate(before.score)) note = `Finds a forced mate in ${Math.abs(after.score.mate)}.`;
-  else if (myMate(after.score) && Math.abs(after.score.mate) > Math.abs(before.score.mate) - 1 && kind !== 'best' && kind !== 'great') note = `Still mating, but there was a faster mate in ${Math.abs(before.score.mate)}.`;
+  if (after.score.win) note = after.score.win === mover ? say('mate') : null;
+  else if (myMate(before.score) && !myMate(after.score)) note = say('missed', before.score);
+  else if (theirMate(after.score) && !theirMate(before.score)) note = say(loss >= 5 ? 'allows' : 'lost', after.score);
+  else if (myMate(after.score) && !myMate(before.score)) note = say('finds', after.score);
+  else if (myMate(after.score) && Math.abs(after.score.mate) > Math.abs(before.score.mate) - 1 && kind !== 'best' && kind !== 'great') note = say('slower', before.score);
   return { kind, loss, accuracy, cpLoss, note };
 }
 

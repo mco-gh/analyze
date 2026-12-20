@@ -1,12 +1,12 @@
 // Draws a chess board, its pieces, arrows and move badges. It knows nothing
 // about the rules: app.js tells it what the position is and which squares to
 // light up, and it reports presses and drags back.
+import { t } from './i18n.js';
 import { squareName, colorOf } from './chess.js';
 import { pieceSVG, pieceStyle } from './pieces.js';
 
 export { pieceSVG };
 
-const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
 /** A piece as an element, for use on or off the board. */
 export function pieceEl(piece, tag = 'span') {
@@ -144,7 +144,7 @@ export class Board {
     if (!this.handlers) return;
     this.cells.forEach((cell, sq) => {
       const piece = this.position[sq];
-      const what = piece ? `, ${colorOf(piece) === 'w' ? 'white' : 'black'} ${NAMES[piece.toLowerCase()]}` : '';
+      const what = piece ? `, ${t(`piece.${colorOf(piece)}${piece.toLowerCase()}`)}` : '';
       cell.setAttribute('aria-label', squareName(sq) + what);
     });
   }

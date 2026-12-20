@@ -4,10 +4,14 @@
   <meta charset="utf-8">
   <link rel="canonical" href="https://mco.dev/analyze/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Analyze — every chess move, explained</title>
+  <title data-i18n="title">Analyze — every chess move, explained</title>
   <meta name="description" content="Free chess game analysis in your browser. Paste a PGN, FEN or list of moves and step through the game with Stockfish: the evaluation, the best moves, and every blunder, mistake and great move.">
   <meta name="color-scheme" content="light">
   <script>try { const s = localStorage.getItem('analyze-scheme'); if (s === 'dark' || s === 'light dark') document.querySelector('meta[name="color-scheme"]').content = s; } catch {}</script>
+  <script>
+    // In another language, keep the English text out of sight until i18n.js has replaced it.
+    try { if (!/^"?en/i.test(new URLSearchParams(location.search).get('lang') ?? localStorage.getItem('analyze:lang') ?? navigator.language)) document.documentElement.classList.add('translating'); } catch {}
+  </script>
   <meta name="theme-color" content="#fff4e4" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#17122b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -29,18 +33,18 @@
           <circle class="logo-glass" cx="26" cy="23" r="6"/>
           <path class="logo-handle" d="M30.300 27.300l4 4"/>
         </svg>
-        <span>Analyze</span>
+        <span translate="no">Analyze</span>
       </a>
-      <p class="credit">Made with ❤️ by <a href="https://mco.dev/">Marc</a><span class="credit-links"><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>All apps</a><a class="apps-link" href="https://mco.dev/privacy/#analyze" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg>Privacy</a></span></p>
+      <p class="credit"><span data-i18n-link="credit">Made with ❤️ by <a href="https://mco.dev/about" translate="no">Marc</a></span><span class="credit-links"><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span data-i18n="nav.apps">All apps</span></a><a class="apps-link" href="https://mco.dev/privacy/#analyze" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg><span data-i18n="nav.privacy">Privacy</span></a></span></p>
     </div>
     <div class="top-actions">
-      <button class="icon-btn" type="button" command="show-modal" commandfor="info" aria-label="About Analyze">
+      <button data-i18n-label="about.open" class="icon-btn" type="button" command="show-modal" commandfor="info" aria-label="About Analyze">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.010"/></svg>
       </button>
-      <a class="icon-btn" href="https://github.com/mco-gh/analyze" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
+      <a data-i18n-label="nav.source" data-i18n-title="nav.source" class="icon-btn" href="https://github.com/mco-gh/analyze" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
         <svg viewBox="0 0 24 24" aria-hidden="true" class="gh"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.52c.48.09.65-.2.65-.46v-1.6c-2.64.57-3.2-1.27-3.2-1.27-.43-1.1-1.06-1.4-1.06-1.4-.86-.59.07-.58.07-.58.95.07 1.45.98 1.45.98.85 1.45 2.22 1.03 2.76.79.09-.62.33-1.03.6-1.27-2.11-.24-4.33-1.05-4.33-4.7 0-1.04.37-1.89.98-2.55-.1-.24-.42-1.21.09-2.52 0 0 .8-.26 2.61.97a9.1 9.1 0 0 1 4.76 0c1.81-1.23 2.6-.97 2.6-.97.52 1.31.2 2.28.1 2.52.61.66.98 1.51.98 2.55 0 3.66-2.23 4.46-4.35 4.7.34.29.65.87.65 1.76v2.6c0 .26.17.56.66.46A9.5 9.5 0 0 0 12 2.5z"/></svg>
       </a>
-      <button class="icon-btn" type="button" command="show-modal" commandfor="settings" aria-label="Settings">
+      <button data-i18n-label="settings" class="icon-btn" type="button" command="show-modal" commandfor="settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.500v5M6 14.500v5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
       </button>
     </div>
@@ -49,51 +53,51 @@
   <!-- ───────────── Start: load a game ───────────── -->
   <main id="start" class="lobby">
     <section class="pitch">
-      <h1>Every move, <em>explained</em>.</h1>
-      <p class="sub">Paste a chess game and step through it with Stockfish, the world’s strongest free engine. See who was winning, the best moves, and every blunder, mistake and great find.</p>
+      <h1 data-i18n-html="hero">Every move, <em>explained</em>.</h1>
+      <p data-i18n="intro" class="sub">Paste a chess game and step through it with Stockfish, the world’s strongest free engine. See who was winning, the best moves, and every blunder, mistake and great find.</p>
       <div class="preview-wrap"><div id="preview" aria-hidden="true"></div></div>
     </section>
 
     <section class="card" aria-labelledby="load-title">
-      <h2 id="load-title" class="card-title">Load a game</h2>
+      <h2 data-i18n="load.title" id="load-title" class="card-title">Load a game</h2>
       <form id="load-form" class="stack">
-        <label class="visually-hidden" for="game-text">Game</label>
-        <textarea id="game-text" name="game" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off"
+        <label data-i18n="game" class="visually-hidden" for="game-text">Game</label>
+        <textarea data-i18n-placeholder="game.hint" id="game-text" name="game" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off"
           placeholder="Paste a PGN, a FEN, a list of moves (1. e4 e5 2. Nf3…) or a Lichess game link"></textarea>
         <div class="load-row">
           <label class="btn small ghost file-btn">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>
-            Open a PGN file
+            <span data-i18n="openFile">Open a PGN file</span>
             <input type="file" id="game-file" accept=".pgn,.txt,application/x-chess-pgn,text/plain">
           </label>
         </div>
-        <button class="btn primary big" type="submit" id="load-btn">
+        <button data-i18n-html="analyze" class="btn primary big" type="submit" id="load-btn">
           <span aria-hidden="true">🔍</span> Analyze
         </button>
-        <p class="hint">Nothing to paste? Click Analyze to start from the opening position and build a game move by move in Explorer mode.</p>
+        <p data-i18n="nothing" class="hint">Nothing to paste? Click Analyze to start from the opening position and build a game move by move in Explorer mode.</p>
         <div class="setup-row">
           <button class="btn small" type="button" id="from-picture">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h2.200l1.500-2h5.600l1.500 2h2.200A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><circle cx="12" cy="13" r="3.500"/></svg>
-            From picture
+            <span data-i18n="fromPicture">From picture</span>
           </button>
           <button class="btn small ghost" type="button" id="set-up">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg>
-            Setup position
+            <span data-i18n="setUp">Setup position</span>
           </button>
         </div>
-        <p class="waiting" id="loading" hidden><span class="pulse" aria-hidden="true"></span><span id="loading-text">Fetching the game…</span></p>
+        <p class="waiting" id="loading" hidden><span class="pulse" aria-hidden="true"></span><span data-i18n="loading" id="loading-text">Fetching the game…</span></p>
         <p class="error" id="load-error" role="alert" hidden></p>
       </form>
 
-      <p class="or"><span>or try a famous game</span></p>
+      <p class="or"><span data-i18n="samples">or try a famous game</span></p>
       <div class="samples" id="samples"></div>
 
       <div id="recent-wrap" hidden>
-        <p class="or"><span>or pick up where you left off</span></p>
+        <p class="or"><span data-i18n="recent">or pick up where you left off</span></p>
         <ol class="recent" id="recent"></ol>
       </div>
 
-      <p class="privacy">Stockfish runs right here in your browser. Your games aren’t uploaded anywhere. Only a picture you ask Claude to read leaves your device, sent straight to Anthropic with your own key.</p>
+      <p data-i18n="local" class="privacy">Stockfish runs right here in your browser. Your games aren’t uploaded anywhere. Only a picture you ask Claude to read leaves your device, sent straight to Anthropic with your own key.</p>
     </section>
   </main>
 
@@ -101,103 +105,103 @@
   <main id="setup" class="game setup" hidden>
     <section class="panel shot" id="shot" aria-labelledby="shot-title">
       <div class="panel-head">
-        <h2 id="shot-title">Picture</h2>
-        <button class="link-btn" type="button" id="shot-clear" hidden>Use another</button>
+        <h2 data-i18n="picture" id="shot-title">Picture</h2>
+        <button data-i18n="picture.another" class="link-btn" type="button" id="shot-clear" hidden>Use another</button>
       </div>
 
       <div class="drop" id="drop">
         <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h2.200l1.500-2h5.600l1.500 2h2.200A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><circle cx="12" cy="13" r="3.500"/></svg>
-        <p><strong>A picture of a chess board</strong><br>a screenshot, a diagram or a photo</p>
+        <p data-i18n-html="picture.what"><strong>A picture of a chess board</strong><br>a screenshot, a diagram or a photo</p>
         <div class="drop-actions">
-          <button class="btn small primary" type="button" id="shot-camera" hidden>Take a photo</button>
+          <button data-i18n="takePhoto" class="btn small primary" type="button" id="shot-camera" hidden>Take a photo</button>
           <label class="btn small file-btn">
-            Choose a picture
+            <span data-i18n="picture.choose">Choose a picture</span>
             <input type="file" id="shot-file" accept="image/*">
           </label>
-          <button class="btn small" type="button" id="shot-paste" hidden>Paste</button>
+          <button data-i18n="paste" class="btn small" type="button" id="shot-paste" hidden>Paste</button>
         </div>
-        <p class="help" id="drop-help">You can also paste or drop a picture here.</p>
+        <p data-i18n="picture.drop" class="help" id="drop-help">You can also paste or drop a picture here.</p>
         <input type="file" id="shot-capture" accept="image/*" capture="environment" hidden>
       </div>
 
       <div class="crop-wrap" id="crop-wrap" hidden>
         <div class="crop" id="crop">
-          <img id="shot-img" alt="Your picture" draggable="false">
+          <img data-i18n-alt="picture.yours" id="shot-img" alt="Your picture" draggable="false">
           <div class="crop-box" id="crop-box" hidden></div>
         </div>
-        <p class="help" id="crop-help">If there’s more than the board in the picture, drag across the board to crop to it.</p>
+        <p data-i18n="picture.crop" class="help" id="crop-help">If there’s more than the board in the picture, drag across the board to crop to it.</p>
       </div>
 
       <div class="read-row" id="read-row" hidden>
         <label class="key-field" id="key-field" hidden>
-          <span class="legend">Your Claude API key</span>
-          <input type="password" id="key-input" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
-          <span class="help">Claude reads the picture with your own key, from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. It’s kept in this browser only. Reading a picture costs a few cents.</span>
+          <span data-i18n="key" class="legend">Your Claude API key</span>
+          <input data-i18n-placeholder="key.hint" type="password" id="key-input" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+          <span data-i18n-html="key.note" class="help">Claude reads the picture with your own key, from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. It’s kept in this browser only. Reading a picture costs a few cents.</span>
         </label>
-        <button class="btn primary" type="button" id="read-btn"><span aria-hidden="true">✨</span> Read the board</button>
-        <div class="waiting reading" id="reading" hidden><span class="pulse" aria-hidden="true"></span><span id="reading-text" role="status"></span><button class="link-btn" type="button" id="read-cancel">Cancel</button></div>
+        <button data-i18n-html="read" class="btn primary" type="button" id="read-btn"><span aria-hidden="true">✨</span> Read the board</button>
+        <div class="waiting reading" id="reading" hidden><span class="pulse" aria-hidden="true"></span><span id="reading-text" role="status"></span><button data-i18n="cancel" class="link-btn" type="button" id="read-cancel">Cancel</button></div>
         <p class="error" id="read-error" role="alert" hidden></p>
       </div>
     </section>
 
     <section class="table setup-table" aria-labelledby="pos-title">
-      <h2 id="pos-title" class="visually-hidden">Position</h2>
+      <h2 data-i18n="position" id="pos-title" class="visually-hidden">Position</h2>
       <div class="board-wrap"><div id="edit-board"></div></div>
-      <div class="palette" id="palette" role="toolbar" aria-label="Pieces to place"></div>
+      <div data-i18n-label="palette" class="palette" id="palette" role="toolbar" aria-label="Pieces to place"></div>
       <p class="help palette-help" id="palette-help"></p>
     </section>
 
-    <aside class="side setup-side" aria-label="Position details">
+    <aside data-i18n-label="position.details" class="side setup-side" aria-label="Position details">
       <p class="notes" id="read-notes" hidden></p>
 
       <fieldset>
-        <legend>To move</legend>
-        <div class="segmented two"><label><input type="radio" name="turn" value="w" checked><span>White</span></label><label><input type="radio" name="turn" value="b"><span>Black</span></label></div>
-        <p class="help" id="turn-help" hidden>The picture doesn’t show whose turn it is, so check this.</p>
+        <legend data-i18n="toMove">To move</legend>
+        <div class="segmented two"><label><input type="radio" name="turn" value="w" checked><span data-i18n="side.white">White</span></label><label><input type="radio" name="turn" value="b"><span data-i18n="side.black">Black</span></label></div>
+        <p data-i18n="turn.unknown" class="help" id="turn-help" hidden>The picture doesn’t show whose turn it is, so check this.</p>
       </fieldset>
 
       <fieldset class="castling">
-        <legend>Castling still allowed</legend>
-        <span class="castle-side">White</span>
-        <label class="check"><input type="checkbox" data-castle="K" aria-label="White can castle short"> O-O</label>
-        <label class="check"><input type="checkbox" data-castle="Q" aria-label="White can castle long"> O-O-O</label>
-        <span class="castle-side">Black</span>
-        <label class="check"><input type="checkbox" data-castle="k" aria-label="Black can castle short"> O-O</label>
-        <label class="check"><input type="checkbox" data-castle="q" aria-label="Black can castle long"> O-O-O</label>
+        <legend data-i18n="castling">Castling still allowed</legend>
+        <span data-i18n="side.white" class="castle-side">White</span>
+        <label class="check"><input data-i18n-label="castle.wk" type="checkbox" data-castle="K" aria-label="White can castle short"> O-O</label>
+        <label class="check"><input data-i18n-label="castle.wq" type="checkbox" data-castle="Q" aria-label="White can castle long"> O-O-O</label>
+        <span data-i18n="side.black" class="castle-side">Black</span>
+        <label class="check"><input data-i18n-label="castle.bk" type="checkbox" data-castle="k" aria-label="Black can castle short"> O-O</label>
+        <label class="check"><input data-i18n-label="castle.bq" type="checkbox" data-castle="q" aria-label="Black can castle long"> O-O-O</label>
       </fieldset>
 
       <label class="fen-field">
-        <span class="legend">FEN</span>
+        <span translate="no" class="legend">FEN</span>
         <input id="fen-input" spellcheck="false" autocomplete="off" autocapitalize="off">
       </label>
       <p class="error" id="fen-problem" hidden></p>
 
       <div class="setup-tools">
-        <button class="btn small ghost" type="button" id="edit-flip">Flip</button>
-        <button class="btn small ghost" type="button" id="edit-start">Start position</button>
-        <button class="btn small ghost" type="button" id="edit-clear">Clear</button>
-        <span class="copy"><button class="btn small ghost" type="button" id="fen-copy">Copy FEN</button><span class="tip" role="status"></span></span>
+        <button data-i18n="flip" class="btn small ghost" type="button" id="edit-flip">Flip</button>
+        <button data-i18n="startPosition" class="btn small ghost" type="button" id="edit-start">Start position</button>
+        <button data-i18n="clear" class="btn small ghost" type="button" id="edit-clear">Clear</button>
+        <span class="copy"><button data-i18n="copyFen" class="btn small ghost" type="button" id="fen-copy">Copy FEN</button><span class="tip" role="status"></span></span>
       </div>
 
-      <button class="btn primary big" type="button" id="analyze-pos"><span aria-hidden="true">🔍</span> Analyze this position</button>
-      <button class="btn small" type="button" id="setup-back">Back</button>
+      <button data-i18n-html="analyzePosition" class="btn primary big" type="button" id="analyze-pos"><span aria-hidden="true">🔍</span> Analyze this position</button>
+      <button data-i18n="back" class="btn small" type="button" id="setup-back">Back</button>
     </aside>
   </main>
 
   <!-- ───────────── Camera (computers with a webcam) ───────────── -->
   <dialog id="camera" class="sheet wide" aria-labelledby="camera-title">
-    <h2 id="camera-title">Take a photo</h2>
+    <h2 data-i18n="takePhoto" id="camera-title">Take a photo</h2>
     <video id="camera-video" playsinline muted></video>
     <p class="error" id="camera-error" role="alert" hidden></p>
     <div class="sheet-actions">
-      <button class="btn" type="button" data-close>Cancel</button>
-      <button class="btn primary" type="button" id="camera-snap">Take the photo</button>
+      <button data-i18n="cancel" class="btn" type="button" data-close>Cancel</button>
+      <button data-i18n="camera.snap" class="btn primary" type="button" id="camera-snap">Take the photo</button>
     </div>
   </dialog>
 
   <!-- ───────────── Review ───────────── -->
   <main id="review" class="game review" hidden>
-    <section class="table" aria-label="Chess board">
+    <section data-i18n-label="board" class="table" aria-label="Chess board">
       <div class="seat" id="seat-top">
         <span class="seat-piece" aria-hidden="true"></span>
         <span class="seat-name"></span>
@@ -206,16 +210,16 @@
       </div>
 
       <div class="board-row">
-        <div class="evalbar" id="evalbar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="White’s winning chances">
+        <div data-i18n-label="evalbar" class="evalbar" id="evalbar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="White’s winning chances">
           <div class="evalbar-fill" id="evalbar-fill"></div>
           <span class="evalbar-text" id="evalbar-text"></span>
         </div>
         <div class="board-wrap">
           <div id="board"></div>
           <div class="promo" id="promo" hidden>
-            <p id="promo-title">Promote the pawn to…</p>
+            <p data-i18n="promo" id="promo-title">Promote the pawn to…</p>
             <div class="promo-row" id="promo-row" role="group" aria-labelledby="promo-title"></div>
-            <button class="btn small" type="button" id="promo-cancel">Cancel</button>
+            <button data-i18n="cancel" class="btn small" type="button" id="promo-cancel">Cancel</button>
           </div>
         </div>
       </div>
@@ -227,38 +231,38 @@
         <span class="taken"></span>
       </div>
 
-      <div class="nav" role="toolbar" aria-label="Step through the game">
-        <button class="btn small ghost" type="button" id="nav-first" aria-label="Start of the game" aria-keyshortcuts="Home">
+      <div data-i18n-label="nav" class="nav" role="toolbar" aria-label="Step through the game">
+        <button data-i18n-label="nav.first" class="btn small ghost" type="button" id="nav-first" aria-label="Start of the game" aria-keyshortcuts="Home">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg>
         </button>
-        <button class="btn small ghost" type="button" id="nav-prev" aria-label="Previous move" aria-keyshortcuts="ArrowLeft">
+        <button data-i18n-label="nav.prev" class="btn small ghost" type="button" id="nav-prev" aria-label="Previous move" aria-keyshortcuts="ArrowLeft">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
         </button>
-        <button class="btn small primary" type="button" id="nav-next" aria-label="Next move" aria-keyshortcuts="ArrowRight">
+        <button data-i18n-label="nav.next" class="btn small primary" type="button" id="nav-next" aria-label="Next move" aria-keyshortcuts="ArrowRight">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
-        <button class="btn small ghost" type="button" id="nav-last" aria-label="End of the game" aria-keyshortcuts="End">
+        <button data-i18n-label="nav.last" class="btn small ghost" type="button" id="nav-last" aria-label="End of the game" aria-keyshortcuts="End">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l8 6-8 6z"/></svg>
         </button>
-        <button class="btn small ghost" type="button" id="nav-flip" aria-label="Flip the board" aria-keyshortcuts="f">
+        <button data-i18n-label="nav.flip" class="btn small ghost" type="button" id="nav-flip" aria-label="Flip the board" aria-keyshortcuts="f">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v14M3.500 14.500 7 18l3.500-3.500M17 20V6M13.500 9.500 17 6l3.500 3.500"/></svg>
         </button>
       </div>
     </section>
 
-    <aside class="side" aria-label="Analysis">
+    <aside data-i18n-label="analysis" class="side" aria-label="Analysis">
       <details class="panel summary" id="summary">
         <summary>
           <span class="panel-head">
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-            <h2 id="summary-title">Game review</h2>
+            <h2 data-i18n="review" id="summary-title">Game review</h2>
             <span class="progress-text" id="progress-text" role="status"></span>
           </span>
           <span class="progress" id="progress" aria-hidden="true"><i id="progress-bar"></i></span>
         </summary>
         <p class="game-meta" id="game-meta"></p>
         <table class="tally" id="tally">
-          <thead><tr><th scope="col"><span class="visually-hidden">Move quality</span></th><th scope="col" id="tally-w">White</th><th scope="col" id="tally-b">Black</th></tr></thead>
+          <thead><tr><th scope="col"><span data-i18n="quality" class="visually-hidden">Move quality</span></th><th data-i18n="side.white" scope="col" id="tally-w">White</th><th data-i18n="side.black" scope="col" id="tally-b">Black</th></tr></thead>
           <tbody id="tally-body"></tbody>
         </table>
       </details>
@@ -273,132 +277,136 @@
         <p class="now-text" id="now-text"></p>
         <p class="explore" id="explore" hidden>
           <span id="explore-text"></span>
-          <button class="btn small" type="button" id="explore-back">Back to the game</button>
+          <button data-i18n="backToGame" class="btn small" type="button" id="explore-back">Back to the game</button>
         </p>
       </section>
 
       <section class="panel lines-panel" aria-labelledby="lines-title">
         <div class="panel-head">
-          <h2 id="lines-title">Engine</h2>
+          <h2 data-i18n="engine" id="lines-title">Engine</h2>
           <span class="depth" id="depth"></span>
         </div>
         <ol class="lines" id="lines"></ol>
       </section>
 
-      <section class="panel graph-panel" aria-label="Who was winning, move by move">
+      <section data-i18n-label="graph" class="panel graph-panel" aria-label="Who was winning, move by move">
         <svg class="graph" id="graph" viewBox="0 0 400 100" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
       </section>
 
       <section class="panel moves-panel" aria-labelledby="moves-title">
-        <h2 id="moves-title" class="visually-hidden">Moves</h2>
-        <ol class="movelist" id="movelist" aria-label="Moves"></ol>
+        <h2 data-i18n="moves" id="moves-title" class="visually-hidden">Moves</h2>
+        <ol data-i18n-label="moves" class="movelist" id="movelist" aria-label="Moves"></ol>
         <p class="game-result" id="game-result"></p>
       </section>
 
       <div class="side-actions">
-        <span class="copy"><button class="btn small ghost" type="button" data-copy="pgn">Copy PGN</button><span class="tip" role="status"></span></span>
-        <span class="copy"><button class="btn small ghost" type="button" data-copy="fen">Copy FEN</button><span class="tip" role="status"></span></span>
-        <span class="copy"><button class="btn small ghost" type="button" data-copy="link">Copy link</button><span class="tip" role="status"></span></span>
-        <button class="btn small ghost" type="button" id="edit-here">Edit this position</button>
-        <button class="btn small" type="button" id="another">Load another game</button>
+        <span class="copy"><button data-i18n="copyPgn" class="btn small ghost" type="button" data-copy="pgn">Copy PGN</button><span class="tip" role="status"></span></span>
+        <span class="copy"><button data-i18n="copyFen" class="btn small ghost" type="button" data-copy="fen">Copy FEN</button><span class="tip" role="status"></span></span>
+        <span class="copy"><button data-i18n="copyLink" class="btn small ghost" type="button" data-copy="link">Copy link</button><span class="tip" role="status"></span></span>
+        <button data-i18n="editHere" class="btn small ghost" type="button" id="edit-here">Edit this position</button>
+        <button data-i18n="another" class="btn small" type="button" id="another">Load another game</button>
       </div>
     </aside>
   </main>
 
-  <footer class="copyright">© 2026 Marc Cohen</footer>
+  <footer class="copyright" translate="no">© 2026 Marc Cohen</footer>
 
   <!-- ───────────── Settings ───────────── -->
   <dialog id="settings" class="sheet" aria-labelledby="settings-title" closedby="any">
-    <h2 id="settings-title">Settings</h2>
+    <h2 data-i18n="settings" id="settings-title">Settings</h2>
 
+    <div class="lang-row">
+      <label for="lang" data-i18n="language">Language</label>
+      <select id="lang"></select>
+    </div>
     <fieldset class="scheme-pick">
-      <legend>Appearance</legend>
-      <div class="segmented"><label><input type="radio" name="scheme" value="light dark"><span>System</span></label><label><input type="radio" name="scheme" value="light"><span>Light</span></label><label><input type="radio" name="scheme" value="dark"><span>Dark</span></label></div>
+      <legend data-i18n="scheme">Appearance</legend>
+      <div class="segmented"><label><input type="radio" name="scheme" value="light dark"><span data-i18n="scheme.system">System</span></label><label><input type="radio" name="scheme" value="light"><span data-i18n="scheme.light">Light</span></label><label><input type="radio" name="scheme" value="dark"><span data-i18n="scheme.dark">Dark</span></label></div>
     </fieldset>
 
     <fieldset>
-      <legend>Review depth</legend>
+      <legend data-i18n="depth">Review depth</legend>
       <div class="segmented" id="depth-pick"></div>
       <p class="help" id="depth-help"></p>
     </fieldset>
 
     <fieldset>
-      <legend>On the board</legend>
-      <label class="check"><input type="checkbox" id="opt-arrows"> Arrows for the best move</label>
-      <label class="check"><input type="checkbox" id="opt-badges"> Badges on graded moves</label>
+      <legend data-i18n="onBoard">On the board</legend>
+      <label class="check"><input type="checkbox" id="opt-arrows"> <span data-i18n="opt.arrows">Arrows for the best move</span></label>
+      <label class="check"><input type="checkbox" id="opt-badges"> <span data-i18n="opt.badges">Badges on graded moves</span></label>
     </fieldset>
 
     <fieldset>
-      <legend>Reading pictures</legend>
+      <legend data-i18n="pictures">Reading pictures</legend>
       <label class="key-field">
-        <span>Your Claude API key</span>
-        <input type="password" id="settings-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+        <span data-i18n="key">Your Claude API key</span>
+        <input data-i18n-placeholder="key.hint" type="password" id="settings-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
       </label>
-      <p class="help">Claude (Opus 5.5) reads pictures of boards with your own key, from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. It’s kept in this browser only and sent only to Anthropic.</p>
+      <p data-i18n-html="key.settings" class="help">Claude (Opus 5.5) reads pictures of boards with your own key, from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. It’s kept in this browser only and sent only to Anthropic.</p>
     </fieldset>
 
     <fieldset class="piece-styles">
-      <legend>Pieces</legend>
+      <legend data-i18n="pieces">Pieces</legend>
       <div class="style-list" id="style-list"></div>
     </fieldset>
 
     <fieldset class="themes">
-      <legend>Themes</legend>
+      <legend data-i18n="themes">Themes</legend>
       <div class="theme-list" id="theme-list"></div>
     </fieldset>
 
     <fieldset class="colors">
-      <legend>Your own colors</legend>
-      <label><input type="color" data-color="pieceW"><span>White pieces</span></label>
-      <label><input type="color" data-color="pieceB"><span>Black pieces</span></label>
-      <label><input type="color" data-color="light"><span>Light squares</span></label>
-      <label><input type="color" data-color="dark"><span>Dark squares</span></label>
-      <label><input type="color" data-color="frame"><span>Frame</span></label>
-      <label><input type="color" data-color="glow"><span>Highlights</span></label>
+      <legend data-i18n="ownColors">Your own colors</legend>
+      <label><input type="color" data-color="pieceW"><span data-i18n="color.whitePieces">White pieces</span></label>
+      <label><input type="color" data-color="pieceB"><span data-i18n="color.blackPieces">Black pieces</span></label>
+      <label><input type="color" data-color="light"><span data-i18n="color.light">Light squares</span></label>
+      <label><input type="color" data-color="dark"><span data-i18n="color.dark">Dark squares</span></label>
+      <label><input type="color" data-color="frame"><span data-i18n="color.frame">Frame</span></label>
+      <label><input type="color" data-color="glow"><span data-i18n="color.highlights">Highlights</span></label>
     </fieldset>
-    <p class="help">Saved in this browser. Until you choose, Analyze uses the colors you picked in Chess.</p>
+    <p data-i18n="saved" class="help">Saved in this browser. Until you choose, Analyze uses the colors you picked in Chess.</p>
 
     <div class="sheet-actions">
-      <button class="btn primary" type="button" data-close autofocus>Done</button>
+      <button data-i18n="done" class="btn primary" type="button" data-close autofocus>Done</button>
     </div>
   </dialog>
 
   <!-- ───────────── Info ───────────── -->
   <dialog id="info" class="sheet wide" aria-labelledby="info-title" closedby="any">
-    <h2 id="info-title">About Analyze</h2>
-    <p>Analyze takes a chess game and goes through it with <a href="https://stockfishchess.org/" target="_blank" rel="noopener">Stockfish</a>, the free, open-source chess engine, running right in your browser. There’s no account and nothing is uploaded, except a picture you ask Claude to read (below).</p>
+    <h2 data-i18n="about.open" id="info-title">About Analyze</h2>
+    <p data-i18n-html="about.what">Analyze takes a chess game and goes through it with <a href="https://stockfishchess.org/" target="_blank" rel="noopener">Stockfish</a>, the free, open-source chess engine, running right in your browser. There’s no account and nothing is uploaded, except a picture you ask Claude to read (below).</p>
 
-    <h3>Loading a game</h3>
+    <h3 data-i18n="load.about">Loading a game</h3>
     <ul>
-      <li>Paste a game in <strong>PGN</strong>, the format every chess site exports (on Lichess or Chess.com, look for Share or Export). Comments and side lines are skipped.</li>
-      <li>Or paste just the moves, like <code>1. e4 e5 2. Nf3</code>, or <code>e2e4 e7e5</code>.</li>
-      <li>Or a <strong>FEN</strong>, to study a single position, optionally followed by moves.</li>
-      <li>Or a Lichess game link: Analyze fetches the game from Lichess.</li>
-      <li>Or nothing at all: <strong>Explorer mode</strong> starts from the opening position, and you make the moves for both sides, handy for studying openings. Each move is graded as you play it. Step back and play something else to start a new line from there.</li>
-      <li>Or a <strong>picture</strong> of a board (choose <strong>From picture</strong>, or just paste or drop one on the page): a screenshot, a diagram from a book, or a photo of a real board. Claude, Anthropic’s AI, reads the position, using your own API key from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> (a picture costs a few cents). Cropping to the board helps. It can get a square wrong, so check the board against the picture before you analyze.</li>
-      <li>Or <strong>set up a position</strong> by hand: pick a piece and tap squares, drag pieces around or off the board, and choose who’s to move and who can still castle. <strong>Edit this position</strong>, under any game, does the same from wherever you are.</li>
-      <li>Links work too: <code>?pgn=</code>, <code>?moves=</code> and <code>?fen=</code> in the address load a game, <code>?ply=12</code> opens it at a move, and <code>?orient=black</code> turns the board, and <code>?setup</code> (with an optional <code>&amp;fen=</code>) opens the position editor.</li>
+      <li data-i18n-html="load.pgn">Paste a game in <strong>PGN</strong>, the format every chess site exports (on Lichess or Chess.com, look for Share or Export). Comments and side lines are skipped.</li>
+      <li data-i18n-html="load.moves">Or paste just the moves, like <code>1. e4 e5 2. Nf3</code>, or <code>e2e4 e7e5</code>.</li>
+      <li data-i18n-html="load.fen">Or a <strong>FEN</strong>, to study a single position, optionally followed by moves.</li>
+      <li data-i18n="load.lichess">Or a Lichess game link: Analyze fetches the game from Lichess.</li>
+      <li data-i18n-html="load.explorer">Or nothing at all: <strong>Explorer mode</strong> starts from the opening position, and you make the moves for both sides, handy for studying openings. Each move is graded as you play it. Step back and play something else to start a new line from there.</li>
+      <li data-i18n-html="load.picture">Or a <strong>picture</strong> of a board (choose <strong>From picture</strong>, or just paste or drop one on the page): a screenshot, a diagram from a book, or a photo of a real board. Claude, Anthropic’s AI, reads the position, using your own API key from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> (a picture costs a few cents). Cropping to the board helps. It can get a square wrong, so check the board against the picture before you analyze.</li>
+      <li data-i18n-html="load.setup">Or <strong>set up a position</strong> by hand: pick a piece and tap squares, drag pieces around or off the board, and choose who’s to move and who can still castle. <strong>Edit this position</strong>, under any game, does the same from wherever you are.</li>
+      <li data-i18n-html="load.links">Links work too: <code>?pgn=</code>, <code>?moves=</code> and <code>?fen=</code> in the address load a game, <code>?ply=12</code> opens it at a move, and <code>?orient=black</code> turns the board, and <code>?setup</code> (with an optional <code>&amp;fen=</code>) opens the position editor.</li>
     </ul>
 
-    <h3>Reading the review</h3>
+    <h3 data-i18n="help.reading">Reading the review</h3>
     <ul>
-      <li>The bar beside the board and the graph show who is winning: the share of white is white’s chance of winning, from the engine’s evaluation. Numbers are in pawns (+1.0 is about a pawn up for white); #3 means mate in three.</li>
-      <li>Every move is graded by how much of its player’s winning chances it gave away: <span class="tone-text" data-tone="inaccuracy">?! inaccuracy</span>, <span class="tone-text" data-tone="mistake">? mistake</span> or <span class="tone-text" data-tone="blunder">?? blunder</span>. <span class="tone-text" data-tone="best">★ Best</span> is the engine’s own choice, and <span class="tone-text" data-tone="great">! Great</span> is a best move that was the only good one.</li>
-      <li>The opening is named as the moves follow it, with “out of the book” once they leave the known lines. Names are from Lichess’s free opening tables.</li>
-      <li>Accuracy is out of 100, worked out from every move a player made, the way Lichess does it.</li>
-      <li>The engine panel shows its top three moves where you are, thinking deeper the longer you stay. Tap a line to play it out.</li>
+      <li data-i18n="help.bar">The bar beside the board and the graph show who is winning: the share of white is white’s chance of winning, from the engine’s evaluation. Numbers are in pawns (+1.0 is about a pawn up for white); #3 means mate in three.</li>
+      <li><span data-i18n="help.grade1">Every move is graded by how much of its player’s winning chances it gave away:</span> <span data-i18n="help.inaccuracy" class="tone-text" data-tone="inaccuracy">?! inaccuracy</span>, <span data-i18n="help.mistake" class="tone-text" data-tone="mistake">? mistake</span> <span data-i18n="help.grade2">or</span> <span data-i18n="help.blunder" class="tone-text" data-tone="blunder">?? blunder</span>. <span data-i18n="help.best" class="tone-text" data-tone="best">★ Best</span> <span data-i18n="help.grade3">is the engine’s own choice, and</span> <span data-i18n="help.great" class="tone-text" data-tone="great">! Great</span> <span data-i18n="help.grade4">is a best move that was the only good one.</span></li>
+      <li data-i18n="help.openings">The opening is named as the moves follow it, with “out of the book” once they leave the known lines. Names are from Lichess’s free opening tables.</li>
+      <li data-i18n="help.accuracy">Accuracy is out of 100, worked out from every move a player made, the way Lichess does it.</li>
+      <li data-i18n="help.lines">The engine panel shows its top three moves where you are, thinking deeper the longer you stay. Tap a line to play it out.</li>
     </ul>
 
-    <h3>Stepping through</h3>
+    <h3 data-i18n="help.stepping">Stepping through</h3>
     <ul>
-      <li>Use the arrows under the board, the ← and → keys, or tap any move or any point on the graph. Press F to flip the board.</li>
-      <li>Try your own ideas: move a piece on the board and the engine follows along. <strong>Back to the game</strong> returns you to what was played.</li>
+      <li data-i18n="help.keys">Use the arrows under the board, the ← and → keys, or tap any move or any point on the graph. Press F to flip the board.</li>
+      <li data-i18n-html="help.ideas">Try your own ideas: move a piece on the board and the engine follows along. <strong>Back to the game</strong> returns you to what was played.</li>
     </ul>
 
-    <p>Stockfish here is the lite WebAssembly build, a little weaker than the full engine but still far beyond any human. A full review takes a minute or so; choose how deep it looks in Settings.</p>
+    <p data-i18n="help.build">Stockfish here is the lite WebAssembly build, a little weaker than the full engine but still far beyond any human. A full review takes a minute or so; choose how deep it looks in Settings.</p>
 
     <div class="sheet-actions">
-      <button class="btn primary" type="button" data-close autofocus>Got it</button>
+      <button data-i18n="gotIt" class="btn primary" type="button" data-close autofocus>Got it</button>
     </div>
   </dialog>
 

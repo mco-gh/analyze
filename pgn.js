@@ -1,5 +1,6 @@
 // Reading games: PGN (as Lichess, Chess.com and most chess programs export
 // it), a bare list of moves, or a FEN position. And writing PGN back out.
+import { t } from './i18n.js';
 import { START_FEN, fromFEN, toFEN, legalMoves, parseMove, sanOf, apply, uciOf, verdict } from './chess.js';
 
 const RESULTS = ['1-0', '0-1', '1/2-1/2', '*'];
@@ -63,7 +64,7 @@ function tokenize(text) {
  */
 export function readGame(text) {
   const input = String(text ?? '').trim();
-  if (!input) return { error: 'Paste a game first.' };
+  if (!input) return { error: t('error.empty') };
   const games = splitGames(input);
   const first = games[0];
   // A FEN on its own line at the top, maybe followed by moves.
@@ -77,21 +78,22 @@ export function readGame(text) {
   const { headers, moves, result } = tokenize(rest);
   if (!fen && headers.FEN) fen = headers.FEN;
   let start = fromFEN(fen ?? START_FEN);
-  if (!start) return { error: 'That starting position (FEN) isn’t a legal chess position.' };
+  if (!start) return { error: t('error.fen') };
   const game = { headers, start, startFen: toFEN(start), moves: [], result, count: games.length };
   let pos = start;
-  for (const token of moves) {
+  for (const written of moves) {
     const legal = legalMoves(pos);
-    const move = parseMove(pos, token, legal);
+    const move = parseMove(pos, written, legal);
     if (!move) {
+      const token = written.slice(0, 30);
       const number = `${pos.full}${pos.turn === 'w' ? '.' : '…'}`;
-      if (!game.moves.length && !fen) return { error: `That doesn’t look like a chess game: couldn’t read “${token.slice(0, 30)}” as a move.` };
-      return { error: `Couldn’t read move ${number} ${token.slice(0, 30)}: it isn’t legal in that position.`, game };
+      if (!game.moves.length && !fen) return { error: t('error.notGame', { token }) };
+      return { error: t('error.move', { number, token }), game };
     }
     game.moves.push({ move, san: sanOf(pos, move, legal), uci: uciOf(move) });
     pos = apply(pos, move);
   }
-  if (game.moves.length > 1200) return { error: 'That game is too long to analyze.' };
+  if (game.moves.length > 1200) return { error: t('error.long') };
   // Fill in a result the moves make plain.
   if (game.result === '*') {
     const end = verdict(pos);

@@ -10,9 +10,11 @@ import { PIECE_STYLES, setPieceStyle, pieceStyle } from './pieces.js';
 import { SAMPLES } from './samples.js';
 import { loadOpenings, openingOf } from './openings.js';
 import { initSetup, getKey, setKey } from './setup.js';
+import { language, languagePicker, locale, num, startLanguage, t, tn } from './i18n.js';
+
+startLanguage('analyze:lang');
 
 const $ = (id) => document.getElementById(id);
-const TITLE = document.title;
 
 /** Read a setting saved by Analyze, or else the one saved by Chess (same site, same browser). */
 function saved(key) {
@@ -80,7 +82,7 @@ for (const [name, theme] of Object.entries(THEMES)) {
   swatch.className = 'theme-swatch';
   swatch.setAttribute('aria-hidden', 'true');
   swatch.append(document.createElement('i'), document.createElement('i'));
-  button.append(swatch, name);
+  button.append(swatch, t(`theme.${name}`));
   button.addEventListener('click', () => { colors = { ...theme }; applyColors(true); });
   $('theme-list').append(button);
 }
@@ -103,7 +105,7 @@ for (const style of PIECE_STYLES) {
     el.innerHTML = pieceSVG(piece.toLowerCase(), style.id);
     sample.append(el);
   }
-  button.append(sample, style.name);
+  button.append(sample, t(`style.${style.id}`));
   button.addEventListener('click', () => {
     setPieceStyle(style.id);
     save('pieces', style.id);
@@ -121,9 +123,9 @@ showPieceStyle();
 // How hard the engine looks at each position of the game. Whichever position is
 // on the board also gets a deeper look of its own, and that one counts too.
 const DEPTHS = [
-  { id: 'quick', name: 'Quick', depth: 12, movetime: 1200, help: 'Depth 12: a review in seconds. Fine for spotting blunders.' },
-  { id: 'standard', name: 'Standard', depth: 16, movetime: 3000, help: 'Depth 16: about a minute for a typical game.' },
-  { id: 'deep', name: 'Deep', depth: 20, movetime: 8000, help: 'Depth 20: several minutes, for the subtlest mistakes.' },
+  { id: 'quick', depth: 12, movetime: 1200 },
+  { id: 'standard', depth: 16, movetime: 3000 },
+  { id: 'deep', depth: 20, movetime: 8000 },
 ];
 let depthPick = DEPTHS.find((d) => d.id === saved('depth')) ?? DEPTHS[1];
 for (const d of DEPTHS) {
@@ -132,13 +134,17 @@ for (const d of DEPTHS) {
   input.addEventListener('change', () => {
     depthPick = d;
     save('depth', d.id);
-    $('depth-help').textContent = d.help;
+    nameDepths();
     if (game) startSweep();
   });
-  label.append(input, Object.assign(document.createElement('span'), { textContent: d.name }));
+  label.append(input, document.createElement('span'));
   $('depth-pick').append(label);
 }
-$('depth-help').textContent = depthPick.help;
+function nameDepths() {
+  for (const label of $('depth-pick').querySelectorAll('label')) label.lastChild.textContent = t(`depth.${label.firstChild.value}`);
+  $('depth-help').textContent = t(`depth.${depthPick.id}.help`);
+}
+nameDepths();
 
 const options = { arrows: saved('arrows') !== 'off', badges: saved('badges') !== 'off' };
 for (const key of ['arrows', 'badges']) {
@@ -206,13 +212,21 @@ for (const sample of SAMPLES) {
   button.type = 'button';
   button.className = 'sample';
   button.append(
-    Object.assign(document.createElement('strong'), { textContent: sample.name }),
-    Object.assign(document.createElement('small'), { textContent: sample.blurb }),
+    document.createElement('strong'),
+    document.createElement('small'),
     Object.assign(document.createElement('span'), { className: 'go', textContent: '→', ariaHidden: 'true' }),
   );
   button.addEventListener('click', () => load(sample.pgn));
   $('samples').append(button);
 }
+function nameSamples() {
+  SAMPLES.forEach(({ id }, k) => {
+    const button = $('samples').children[k];
+    button.querySelector('strong').textContent = t(`sample.${id}.name`);
+    button.querySelector('small').textContent = t(`sample.${id}.blurb`);
+  });
+}
+nameSamples();
 
 function setStartState({ busy = '', error = '' } = {}) {
   $('loading').hidden = !busy;
@@ -233,7 +247,7 @@ $('game-file').addEventListener('change', async () => {
   const file = $('game-file').files[0];
   $('game-file').value = '';
   if (!file) return;
-  if (file.size > 5e6) return setStartState({ error: 'That file is too big to be a chess game.' });
+  if (file.size > 5e6) return setStartState({ error: t('error.big') });
   const text = await file.text();
   $('game-text').value = text;
   load(text);
@@ -247,18 +261,22 @@ async function load(text, { ply = null, orient: wanted = null, fromUrl = false, 
   // Nothing to load: the starting position, to build a game on (Explorer mode).
   if (!text || explorer) return openExplorer(text, { ply, orient: wanted, id: explorer });
   if (/chess\.com\//i.test(text) && text.length < 300) {
-    return setStartState({ error: 'Chess.com doesn’t let other sites fetch its games. On Chess.com, choose Share, then PGN, and paste that here.' });
+    return setStartState({ error: t('error.chesscom') });
   }
   const lichess = text.length < 300 && LICHESS.exec(text);
   if (lichess) {
-    setStartState({ busy: 'Fetching the game from Lichess…' });
+    setStartState({ busy: t('loading.lichess') });
+    let problem = 'lichessDown';
     try {
       const response = await fetch(`https://lichess.org/game/export/${lichess[1]}?evals=false&clocks=false&literate=false`, { headers: { Accept: 'application/x-chess-pgn' } });
-      if (!response.ok) throw new Error(response.status === 404 ? 'Lichess has no game at that link.' : 'Lichess didn’t answer. Try again in a moment.');
+      if (!response.ok) {
+        problem = response.status === 404 ? 'lichess404' : 'lichessSilent';
+        throw new Error(`Lichess answered ${response.status}`);
+      }
       text = await response.text();
       wanted ??= lichess[2] === 'black' ? 'b' : null;
-    } catch (error) {
-      return setStartState({ error: error.message.startsWith('Lichess') ? error.message : 'Couldn’t reach Lichess. Check your connection, or paste the game’s PGN instead.' });
+    } catch {
+      return setStartState({ error: t(`error.${problem}`) });
     }
   }
   setStartState();
@@ -267,8 +285,8 @@ async function load(text, { ply = null, orient: wanted = null, fromUrl = false, 
     if (fromUrl) $('game-text').value = text;
     return setStartState({ error });
   }
-  if (error) toast(`${error} Showing the game up to there.`);
-  else if (read.count > 1) toast(`That file has ${read.count} games. Showing the first.`);
+  if (error) toast(t('toast.upTo', { error }));
+  else if (read.count > 1) toast(t('toast.many', { n: read.count }));
   openReview(read, { ply, orient: wanted });
 }
 
@@ -313,24 +331,36 @@ function storeRecent(entry) {
   catch { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 3))); } catch {} }
 }
 
+/** A recent game's two lines. Entries saved before the app spoke other languages hold them ready-made. */
+function recentText(entry) {
+  if (entry.explorer && entry.opening !== undefined) return [entry.opening ? `${t('explorer')} · ${entry.opening}` : t('explorer'), entry.sub];
+  if (!entry.players) return [entry.title, entry.sub];
+  const [white, black] = entry.players;
+  return [
+    t('versus', { white: white ?? t('side.white'), black: black ?? t('side.black') }),
+    [tn('recent.moves', entry.count), entry.result].filter(Boolean).join(', '),
+  ];
+}
+
 function showRecent() {
   const list = recentList();
   $('recent-wrap').hidden = !list.length;
   $('recent').replaceChildren(...list.map((entry) => {
     const item = document.createElement('li');
+    const [title, sub] = recentText(entry);
     const open = document.createElement('button');
     open.type = 'button';
     open.className = 'sample';
     const when = new Date(entry.when);
-    const date = Number.isFinite(when.getTime()) ? when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    const date = Number.isFinite(when.getTime()) ? when.toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) : '';
     open.append(
-      Object.assign(document.createElement('strong'), { textContent: entry.title }),
-      Object.assign(document.createElement('small'), { textContent: [entry.sub, date].filter(Boolean).join(' · ') }),
+      Object.assign(document.createElement('strong'), { textContent: title }),
+      Object.assign(document.createElement('small'), { textContent: [sub, date].filter(Boolean).join(' · ') }),
       Object.assign(document.createElement('span'), { className: 'go', textContent: '→', ariaHidden: 'true' }),
     );
     open.addEventListener('click', () => load(entry.pgn, { ply: entry.ply ?? null, orient: entry.orient ?? null, explorer: entry.explorer ? entry.id : null }));
     const forget = Object.assign(document.createElement('button'), { type: 'button', className: 'forget', textContent: '×' });
-    forget.setAttribute('aria-label', `Forget ${entry.title}`);
+    forget.setAttribute('aria-label', t('recent.forget', { title }));
     forget.addEventListener('click', () => {
       try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentList().filter((g) => g.id !== entry.id))); } catch {}
       showRecent();
@@ -397,22 +427,11 @@ function openReview(read, { ply: startPly = null, orient: wanted = null } = {}) 
   side = null;
   selected = null;
   liveLines = null;
-  orient = wanted ?? (/^(you|me)$/i.test(game.headers.Black ?? '') ? 'b' : 'w');
+  orient = wanted ?? (/^(you|me|vous|tú|du)$/i.test(game.headers.Black ?? '') ? 'b' : 'w');
   const n = Number(startPly);
   ply = Number.isInteger(n) && n >= 0 ? Math.min(n, game.moves.length) : 0;
 
-  const names = playerNames();
-  document.title = game.explorer ? `Explorer · ${TITLE}` : `${names.w} vs ${names.b} · ${TITLE}`;
-  $('summary-title').textContent = game.explorer ? 'Explorer' : 'Game review';
-  $('tally-w').textContent = names.w;
-  $('tally-b').textContent = names.b;
-  $('tally-w').title = names.w;
-  $('tally-b').title = names.b;
-  const h = game.headers;
-  const date = h.Date && !h.Date.startsWith('?') ? h.Date.replace(/\.\?\?/g, '').replace(/\./g, '-') : '';
-  const meta = [h.Event && h.Event !== '?' ? h.Event : '', date, h.Opening ?? (h.ECO && h.ECO !== '?' ? `ECO ${h.ECO}` : '')].filter(Boolean);
-  $('game-meta').textContent = game.explorer ? 'Explorer mode: you make the moves for both sides.' : meta.join(' · ');
-  $('game-result').textContent = resultText();
+  nameReview();
 
   rememberUrl();
   $('start').hidden = true;
@@ -431,19 +450,46 @@ function openReview(read, { ply: startPly = null, orient: wanted = null } = {}) 
   });
 }
 
+/** The page title, and the names and details of the game. */
+function nameReview() {
+  const names = playerNames();
+  const title = t('title');
+  const versus = t('versus', { white: names.w, black: names.b });
+  document.title = game.explorer ? t('explorer.title', { title }) : t('title.game', { game: versus, title });
+  $('summary-title').textContent = t(game.explorer ? 'explorer' : 'review');
+  $('tally-w').textContent = names.w;
+  $('tally-b').textContent = names.b;
+  $('tally-w').title = names.w;
+  $('tally-b').title = names.b;
+  const h = game.headers;
+  const date = h.Date && !h.Date.startsWith('?') ? h.Date.replace(/\.\?\?/g, '').replace(/\./g, '-') : '';
+  // What Chess calls its games against the computer.
+  const event = h.Event === 'Chess vs the computer' ? t('event.bot') : h.Event && h.Event !== '?' ? h.Event : '';
+  const meta = [event, date, h.Opening ?? (h.ECO && h.ECO !== '?' ? `ECO ${h.ECO}` : '')].filter(Boolean);
+  $('game-meta').textContent = game.explorer ? t('explorer.meta') : meta.join(' · ');
+  $('game-result').textContent = resultText();
+}
+
 function playerNames() {
   const name = (v, fallback) => (v && v !== '?' ? v : fallback);
-  return { w: name(game.headers.White, 'White'), b: name(game.headers.Black, 'Black') };
+  return { w: name(game.headers.White, t('side.white')), b: name(game.headers.Black, t('side.black')) };
 }
+
+// The ways of ending that Chess and the big chess sites write in a PGN.
+const HOW = {
+  'white resigned': 'whiteResigned', 'black resigned': 'blackResigned', 'time forfeit': 'time',
+  'threefold repetition': 'repetition', 'fifty-move rule': 'fifty', 'draw agreed': 'agreed',
+};
 
 function resultText() {
   const names = playerNames();
-  const how = game.headers.Termination && !/^normal$/i.test(game.headers.Termination) ? ` (${game.headers.Termination.toLowerCase()})` : '';
   const end = Chess.verdict(positions.at(-1), legal.at(-1));
-  const reason = end === 'checkmate' ? ' by checkmate' : end === 'stalemate' ? ' by stalemate' : end === 'material' ? ': not enough pieces left to mate' : how;
-  if (game.result === '1-0') return `1-0 · ${names.w} won${reason}`;
-  if (game.result === '0-1') return `0-1 · ${names.b} won${reason}`;
-  if (game.result === '1/2-1/2') return `½-½ · Drawn${reason}`;
+  const written = (game.headers.Termination ?? '').toLowerCase();
+  const how = HOW[written] ? t(`how.${HOW[written]}`) : written;
+  const reason = end ? t(`reason.${end}`) : how && how !== 'normal' ? t('reason.other', { how }) : '';
+  if (game.result === '1-0') return t('result.won', { score: '1-0', name: names.w, reason });
+  if (game.result === '0-1') return t('result.won', { score: '0-1', name: names.b, reason });
+  if (game.result === '1/2-1/2') return t('result.drawn', { reason });
   return '';
 }
 
@@ -451,14 +497,18 @@ function recentEntry() {
   if (game.explorer) {
     const line = sanLine(game.start, game.moves.map((m) => m.uci), 6);
     return {
-      id: gameId, explorer: true, title: openingOf(positions) ? `Explorer · ${openingOf(positions).name}` : 'Explorer', sub: game.moves.length > 6 ? `${line} …` : line,
+      id: gameId, explorer: true, title: openingOf(positions) ? `Explorer · ${openingOf(positions).name}` : 'Explorer', opening: openingOf(positions)?.name ?? '', sub: game.moves.length > 6 ? `${line} …` : line,
       when: Date.now(), pgn: writePGN(game), orient, ply, evals: evals.map(packEval),
     };
   }
   const names = playerNames();
-  const sub = [`${Math.ceil(game.moves.length / 2)} moves`, game.result !== '*' ? game.result.replace('1/2-1/2', '½-½') : ''].filter(Boolean).join(', ');
+  const count = Math.ceil(game.moves.length / 2);
+  const result = game.result !== '*' ? game.result.replace('1/2-1/2', '½-½') : '';
+  const real = (name) => (name && name !== '?' ? name : null);
+  const title = t('versus', { white: names.w, black: names.b });
   return {
-    id: gameId, title: `${names.w} vs ${names.b}`, sub, when: Date.now(), pgn: writePGN(game), orient,
+    id: gameId, title, sub: [tn('recent.moves', count), result].filter(Boolean).join(', '),
+    players: [real(game.headers.White), real(game.headers.Black)], count, result, when: Date.now(), pgn: writePGN(game), orient,
     evals: evals.map(packEval),
   };
 }
@@ -499,7 +549,7 @@ function toStart() {
   live.stop();
   cancelPromo?.();
   history.replaceState(null, '', location.pathname);
-  document.title = TITLE;
+  document.title = t('title');
   $('review').hidden = true;
   $('start').hidden = false;
   setStartState();
@@ -575,7 +625,7 @@ async function startSweep() {
       scheduleRender();
     }
   } catch (error) {
-    if (run === sweepRun) toast(`${error.message} Try reloading the page.`);
+    if (run === sweepRun) toast(t(error.code === 'start' ? 'toast.engineStart' : 'toast.engineSilent'));
   } finally {
     if (run === sweepRun) {
       sweeping = false;
@@ -740,7 +790,7 @@ function extendGame(entry, from) {
   const end = Chess.verdict(positions.at(-1), legal.at(-1));
   game.result = end === 'checkmate' ? (positions.at(-1).turn === 'w' ? '0-1' : '1-0') : end ? '1/2-1/2' : '*';
   $('game-result').textContent = resultText();
-  if (dropped) toast(dropped === 1 ? 'Replaced the move that came next.' : `A new line from here: replaced the ${dropped} moves that came next.`);
+  if (dropped) toast(tn('toast.replaced', dropped));
   show(from, entry.move);
   rememberUrl();
   storeRecent(recentEntry());
@@ -851,7 +901,7 @@ function askPromotion(color) {
     $('promo-row').replaceChildren(...[...'qrbn'].map((type) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.setAttribute('aria-label', { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[type]);
+      button.setAttribute('aria-label', t(`promo.${type}`));
       button.append(pieceEl(color === 'w' ? type.toUpperCase() : type));
       button.addEventListener('click', () => done(type));
       return button;
@@ -952,7 +1002,7 @@ function renderEvalBar() {
   const atBottom = whiteAhead === (orient === 'w');
   el.className = `evalbar-text ${atBottom ? 'low' : 'high'}`;
   el.style.color = whiteAhead ? '#2c2541' : '#f7f4ff';
-  bar.setAttribute('aria-valuetext', e ? `${text}, white ${Math.round(chance)}%` : 'Not analyzed yet');
+  bar.setAttribute('aria-valuetext', e ? t('evalbar.value', { score: text, chance: pct(chance) }) : t('evalbar.none'));
 }
 
 function renderSeats() {
@@ -975,9 +1025,16 @@ function renderSeats() {
   }
 }
 
-const pct = (n) => `${Math.round(n)}%`;
-const colorName = (c) => (c === 'w' ? 'White' : 'Black');
+const pct = (n) => num(Math.round(n) / 100, { style: 'percent' });
+const kindName = (kind) => t(`kind.${kind}`);
 const san = (text) => Object.assign(document.createElement('span'), { className: 'san', textContent: text });
+
+const BEST = '\u0000';
+/** A sentence, with the best move put where it says BEST. */
+function withBest(sentence, move) {
+  const [before, after = ''] = sentence.split(BEST);
+  return [before, san(move), after];
+}
 
 function renderNow() {
   const card = $('now');
@@ -992,23 +1049,22 @@ function renderNow() {
 
   if (side) {
     const b = side.base;
-    $('explore-text').textContent = b ? `Off the game, after ${moveNumber(positions[b - 1])} ${game.moves[b - 1].san}` : 'Off the game, from the start';
+    const move = b && `${moveNumber(positions[b - 1])} ${game.moves[b - 1].san}`;
+    $('explore-text').textContent = b ? t('off.after', { move }) : t('off.start');
     if (!side.at) {
-      title.textContent = 'Your own line';
-      text.textContent = 'Move a piece to try an idea.';
+      title.textContent = t('own.title');
+      text.textContent = t('own.try');
     } else {
       const p = side.positions[side.at - 1];
       title.replaceChildren(`${moveNumber(p)} ${lastPly.san}`);
-      text.textContent = side.at === side.moves.length && side.at === 1 ? 'Not the move played in the game. The engine follows your line.' : 'A line of your own. The engine follows along.';
+      text.textContent = t(side.at === side.moves.length && side.at === 1 ? 'own.first' : 'own.more');
     }
   } else if (ply === 0 && game.explorer) {
-    title.textContent = 'Explorer mode';
-    text.textContent = game.moves.length
-      ? 'Step forward through your line, or play a different move here to start a new one.'
-      : 'Make the moves for both sides, say an opening you’re studying. Stockfish grades each one as you go. Step back and play something else to try another line.';
+    title.textContent = t('explorer.mode');
+    text.textContent = t(game.moves.length ? 'explorer.step' : 'explorer.start');
   } else if (ply === 0) {
-    title.textContent = game.startFen === Chess.START_FEN ? 'Starting position' : 'Starting position (from FEN)';
-    text.textContent = game.moves.length ? 'Step through the moves with the arrows or the → key, or tap any move or point on the graph.' : 'No moves to step through: the engine panel shows the best ideas here. Move a piece to explore.';
+    title.textContent = t(game.startFen === Chess.START_FEN ? 'start.title' : 'start.fen');
+    text.textContent = t(game.moves.length ? 'start.step' : 'start.none');
   } else {
     const k = ply - 1;
     const before = positions[k];
@@ -1018,29 +1074,32 @@ function renderNow() {
     const head = [`${moveNumber(before)} ${m.san}`];
     if (!g) {
       title.replaceChildren(...head);
-      text.textContent = 'Analyzing…';
+      text.textContent = t('analyzing');
     } else {
       const kind = KINDS[g.kind];
       tone = kind.tone;
       badge = kind.glyph || '✓';
-      title.replaceChildren(...head, Object.assign(document.createElement('span'), { className: 'tone-text', textContent: kind.name.toLowerCase() === 'good' ? 'Good move' : kind.name }));
+      title.replaceChildren(...head, Object.assign(document.createElement('span'), { className: 'tone-text', textContent: g.kind === 'good' ? t('kind.goodMove') : kindName(g.kind) }));
       const was = mover === 'w' ? winChance(evals[k].score) : 100 - winChance(evals[k].score);
       const now = mover === 'w' ? winChance(evals[ply].score) : 100 - winChance(evals[ply].score);
       const bestSan = evals[k].best ? sanFor(before, evals[k].best) : '';
       const parts = [];
-      if (g.note) parts.push(`${g.note} `);
+      if (g.note) parts.push(`${t(`note.${g.note.id}`, { n: g.note.n })} `);
+      const best = BEST;                // stands in for the move, which gets its own look
       switch (g.kind) {
-        case 'forced': parts.push('The only legal move.'); break;
-        case 'great': parts.push('The only good move here: anything else would have given away much of ', `${colorName(mover)}’s chances.`); break;
-        case 'best': parts.push(m.uci === evals[k].best ? 'The engine’s first choice.' : 'As good as the engine’s first choice.'); break;
-        case 'excellent': parts.push('Nearly as good as the best move, ', san(bestSan), '.'); break;
-        case 'good': parts.push('A reasonable move, though ', san(bestSan), ' was better.'); break;
+        case 'forced': parts.push(t('now.forced')); break;
+        case 'great': parts.push(t(mover === 'w' ? 'now.great.w' : 'now.great.b')); break;
+        case 'best': parts.push(t(m.uci === evals[k].best ? 'now.best' : 'now.asGood')); break;
+        case 'excellent': parts.push(...withBest(t('now.excellent', { best }), bestSan)); break;
+        case 'good': parts.push(...withBest(t('now.good', { best }), bestSan)); break;
         default: {
-          parts.push(`${colorName(mover)}’s winning chances drop from ${pct(was)} to ${pct(now)}. Best was `, san(bestSan), ` (${scoreText(evals[k].score)}), shown by the green arrow.`);
+          const [from, to, score] = [pct(was), pct(now), scoreText(evals[k].score)];
+          parts.push(...withBest(t(mover === 'w' ? 'now.drop.w' : 'now.drop.b', { was: from, now: to, best, score }), bestSan));
         }
       }
       if (!['inaccuracy', 'mistake', 'blunder'].includes(g.kind) && Chess.legalMoves(pos).length) {
-        parts.push(` ${colorName(pos.turn)} to move: ${colorName(pos.turn)}’s chances are ${pct(pos.turn === 'w' ? winChance(evals[ply].score) : 100 - winChance(evals[ply].score))}.`);
+        const chance = pct(pos.turn === 'w' ? winChance(evals[ply].score) : 100 - winChance(evals[ply].score));
+        parts.push(` ${t(pos.turn === 'w' ? 'now.next.w' : 'now.next.b', { chance })}`);
       }
       text.replaceChildren(...parts);
     }
@@ -1063,7 +1122,8 @@ function renderOpening() {
   let book = '';
   if (opening.ply < line.length - 1) {
     const moves = side ? [...game.moves.slice(0, side.base), ...side.moves.slice(0, side.at)] : game.moves;
-    book = ` · out of the book after ${moveNumber(line[opening.ply - 1])} ${moves[opening.ply - 1].san}`;
+    const move = `${moveNumber(line[opening.ply - 1])} ${moves[opening.ply - 1].san}`;
+    book = t('offBook', { move });
   }
   $('opening-book').textContent = book;
 }
@@ -1075,14 +1135,14 @@ function renderLines() {
   const end = Chess.verdict(pos);
   if (end) {
     $('depth').textContent = '';
-    const words = { checkmate: `Checkmate. ${colorName(Chess.other(pos.turn))} wins.`, stalemate: 'Stalemate: a draw.', material: 'Neither side can checkmate: a draw.' };
-    list.replaceChildren(Object.assign(document.createElement('li'), { className: 'empty', textContent: words[end] }));
+    const words = end === 'checkmate' ? t(pos.turn === 'b' ? 'lines.mate.w' : 'lines.mate.b') : t(end === 'stalemate' ? 'lines.stalemate' : 'lines.material');
+    list.replaceChildren(Object.assign(document.createElement('li'), { className: 'empty', textContent: words }));
     return;
   }
   const current = liveLines?.key === key ? liveLines : null;
-  $('depth').textContent = current?.depth ? `Stockfish 19 · depth ${current.depth}` : 'Stockfish 19 · thinking…';
+  $('depth').textContent = current?.depth ? t('lines.depth', { n: current.depth }) : t('lines.thinkingDepth');
   if (!current?.lines.length) {
-    list.replaceChildren(Object.assign(document.createElement('li'), { className: 'empty', textContent: 'Thinking…' }));
+    list.replaceChildren(Object.assign(document.createElement('li'), { className: 'empty', textContent: t('lines.thinking') }));
     return;
   }
   // Update the buttons in place: the engine reports several times a second, and
@@ -1108,7 +1168,7 @@ function renderLines() {
     pv.append(`${firstNo} `, san(firstSan ?? ''), rest.length ? ` ${rest.join(' ')}` : '');
     button.pv = line.pv;
     button.replaceChildren(chip, pv);
-    button.setAttribute('aria-label', `${scoreText(score)}: ${text}. Play it out.`);
+    button.setAttribute('aria-label', t('lines.play', { score: scoreText(score), moves: text }));
   });
 }
 
@@ -1146,7 +1206,7 @@ function renderGraph() {
   shapes.push(make('line', { class: 'mid', x1: 0, x2: 400, y1: 50, y2: 50 }));
   shapes.push(make('line', { class: 'cursor', x1: cursorX, x2: cursorX, y1: 0, y2: 100 }));
   graph.replaceChildren(...shapes);
-  graph.setAttribute('aria-label', `Evaluation graph. ${lastDone < n ? `Analyzed ${lastDone + 1} of ${n + 1} positions.` : ''}`);
+  graph.setAttribute('aria-label', lastDone < n ? t('graph.progress', { n: lastDone + 1, total: n + 1 }) : t('graph.label'));
 
   // Mistakes as dots (in HTML, so they stay round however the graph is stretched).
   const marks = [];
@@ -1184,7 +1244,7 @@ function renderTally() {
   grades.forEach((g, k) => { if (g) by[positions[k].turn].push({ ...g, k }); });
   const acc = document.createElement('tr');
   acc.className = 'acc';
-  acc.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: 'Accuracy' }));
+  acc.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: t('accuracy') }));
   for (const c of ['w', 'b']) {
     const value = overall(by[c].filter((g) => g.kind !== 'forced').map((g) => g.accuracy));
     acc.append(Object.assign(document.createElement('td'), { textContent: value === null ? '–' : done ? Math.round(value) : '…' }));
@@ -1193,12 +1253,12 @@ function renderTally() {
   // Folded, the panel's heading still gives the gist: progress, then each side's accuracy.
   const accuracy = ['w', 'b'].map((c) => overall(by[c].filter((g) => g.kind !== 'forced').map((g) => g.accuracy)));
   const line = $('progress-text');
-  if (!done) line.textContent = `Analyzing… ${Math.round((count / total) * 100)}%`;
+  if (!done) line.textContent = t('analyzing.pct', { pct: pct((count / total) * 100) });
   else if (accuracy.every((a) => a === null)) line.textContent = '';
   else {
-    line.replaceChildren('Accuracy ', ...['w', 'b'].flatMap((c, n) => [
+    line.replaceChildren(`${t('accuracy')} `, ...['w', 'b'].flatMap((c, n) => [
       n ? ' · ' : '',
-      Object.assign(document.createElement('b'), { className: `acc-chip ${c}`, textContent: accuracy[n] === null ? '–' : Math.round(accuracy[n]), title: `${playerNames()[c]}’s accuracy` }),
+      Object.assign(document.createElement('b'), { className: `acc-chip ${c}`, textContent: accuracy[n] === null ? '–' : Math.round(accuracy[n]), title: t('accuracy.of', { name: playerNames()[c] }) }),
     ]));
   }
   for (const kind of ORDER) {
@@ -1208,13 +1268,15 @@ function renderTally() {
     row.className = 'kind';
     row.dataset.tone = info.tone;
     const th = Object.assign(document.createElement('th'), { scope: 'row' });
-    th.append(Object.assign(document.createElement('span'), { className: 'glyph', textContent: info.glyph || '✓' }), info.name);
+    th.append(Object.assign(document.createElement('span'), { className: 'glyph', textContent: info.glyph || '✓' }), kindName(kind));
     row.append(th);
     for (const c of ['w', 'b']) {
       const list = by[c].filter((g) => g.kind === kind);
       const td = document.createElement('td');
       const button = Object.assign(document.createElement('button'), { type: 'button', textContent: String(list.length), disabled: !list.length });
-      button.setAttribute('aria-label', `${list.length} ${info.name.toLowerCase()}${list.length === 1 ? '' : 's'} by ${colorName(c)}${list.length ? ': go to the next one' : ''}`);
+      const named = language() === 'en' ? kindName(kind).toLowerCase() : kindName(kind);
+      const label = c === 'w' ? tn('tally.w', list.length, { kind: named }) : tn('tally.b', list.length, { kind: named });
+      button.setAttribute('aria-label', list.length ? t('tally.go', { label }) : label);
       button.addEventListener('click', () => {
         const next = list.find((g) => g.k + 1 > (side ? side.base : ply)) ?? list[0];
         goTo(next.k + 1);
@@ -1226,7 +1288,7 @@ function renderTally() {
   }
   const loss = document.createElement('tr');
   loss.className = 'acpl';
-  loss.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: 'Average loss', title: 'Average centipawn loss: how much each move gave away, in hundredths of a pawn' }));
+  loss.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: t('loss'), title: t('loss.title') }));
   for (const c of ['w', 'b']) {
     const list = by[c];
     loss.append(Object.assign(document.createElement('td'), { textContent: list.length ? Math.round(list.reduce((a, g) => a + g.cpLoss, 0) / list.length) : '–' }));
@@ -1260,7 +1322,7 @@ function renderMoves() {
         button.dataset.tone = KINDS[g.kind].tone;
         button.append(Object.assign(document.createElement('span'), { className: 'g', textContent: KINDS[g.kind].glyph }));
       }
-      button.setAttribute('aria-label', `${moveNumber(pos)} ${m.san}${g ? `, ${KINDS[g.kind].name}` : ''}`);
+      button.setAttribute('aria-label', `${moveNumber(pos)} ${m.san}${g ? `, ${kindName(g.kind)}` : ''}`);
       button.addEventListener('click', () => goTo(k + 1));
       item.append(button);
       items.push(item);
@@ -1285,13 +1347,13 @@ for (const button of document.querySelectorAll('[data-copy]')) {
     else if (button.dataset.copy === 'fen') text = Chess.toFEN(here().pos);
     else {
       const url = shareUrl();
-      if (!url) return toast('This game is too long for a link. Copy the PGN instead.');
+      if (!url) return toast(t('toast.longLink'));
       text = new URL(url, location.href).href;
     }
     let ok = true;
     try { await navigator.clipboard.writeText(text); } catch { ok = false; }
     const tip = button.nextElementSibling;
-    tip.textContent = ok ? 'Copied' : 'Copy failed';
+    tip.textContent = t(ok ? 'copied' : 'copyFailed');
     setTimeout(() => { tip.textContent = ''; }, 1800);
   });
 }
@@ -1307,9 +1369,14 @@ const setup = initSetup({
     $('setup').hidden = true;
     $('start').hidden = false;
     history.replaceState(null, '', location.pathname);
-    document.title = TITLE;
+    document.title = t('title');
   },
 });
+
+function nameSetup() {
+  const title = t('title');
+  document.title = t('setup.title', { title });
+}
 
 function openSetup(options = {}) {
   if (game) toStart();
@@ -1317,7 +1384,7 @@ function openSetup(options = {}) {
   $('review').hidden = true;
   $('setup').hidden = false;
   history.replaceState(null, '', `${location.pathname}?setup`);
-  document.title = `Set up a position · ${TITLE}`;
+  nameSetup();
   scrollTo(0, 0);
   setup.open(options);
 }
@@ -1383,6 +1450,24 @@ if (!('CommandEvent' in window)) {
     });
   }
 }
+
+// ── Language ─────────────────────────────────────────────────────────────────
+languagePicker($('lang'), () => {            // write again what the scripts wrote
+  for (const button of $('theme-list').children) button.lastChild.textContent = t(`theme.${button.dataset.theme}`);
+  for (const button of $('style-list').children) button.lastChild.textContent = t(`style.${button.dataset.style}`);
+  nameDepths();
+  nameSamples();
+  showRecent();
+  if ($('loading').hidden) setStartState();  // an error shown in the old language goes
+  setup.relabel();
+  if (!$('setup').hidden) nameSetup();
+  if (game) {
+    nameReview();
+    shownMoves = '';
+    board.label();
+    render();
+  }
+});
 
 // ── Boot: a game in the address? ─────────────────────────────────────────────
 {

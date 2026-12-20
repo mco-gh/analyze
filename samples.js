@@ -1,8 +1,7 @@
 // Famous games to try, all from the 1850s and long in the public domain.
 export const SAMPLES = [
   {
-    name: 'The Opera Game',
-    blurb: 'Morphy vs the Duke and the Count, Paris 1858',
+    id: 'opera',
     pgn: `[Event "Paris"]
 [Site "Paris Opera House"]
 [Date "1858.??.??"]
@@ -15,8 +14,7 @@ export const SAMPLES = [
 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`,
   },
   {
-    name: 'The Immortal Game',
-    blurb: 'Anderssen vs Kieseritzky, London 1851',
+    id: 'immortal',
     pgn: `[Event "London"]
 [Site "London"]
 [Date "1851.06.21"]
@@ -30,8 +28,7 @@ export const SAMPLES = [
 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7# 1-0`,
   },
   {
-    name: 'The Evergreen Game',
-    blurb: 'Anderssen vs Dufresne, Berlin 1852',
+    id: 'evergreen',
     pgn: `[Event "Berlin"]
 [Site "Berlin"]
 [Date "1852.??.??"]

@@ -35,6 +35,13 @@ It is a static app with no build step: open `index.html` from any web server. It
 
 The Anthropic SDK and Zod are bundled into `vendor/anthropic.js` by `build/` (`cd build && npm install && npm run build`), and the page only downloads it the first time a picture is read.
 
+## Languages
+
+The app is in English, French, Spanish and German. All the text is in `languages/`; `i18n.js` puts
+it on the page. Run `node build/check-i18n.mjs` after changing any text: it finds missing or
+mismatched translations. Opening names stay in English, as in Lichess's tables, and moves keep the
+English piece letters.
+
 ## Install on a phone
 
 The app is an installable web app: `manifest.webmanifest` describes it, and `sw.js` is a network-first service worker, so it is always current when online and still opens offline (Stockfish included). The icons in `icons/` are rendered from the SVG sources by `bash build/icons/render.sh` (needs Google Chrome).

@@ -16,6 +16,9 @@ export function whiteScore(raw, turn) {
   return raw.mate !== undefined ? { mate: raw.mate * sign } : { cp: raw.cp * sign };
 }
 
+/** An error whose `code` says which text the page should show. */
+const failure = (code, message) => Object.assign(new Error(message), { code });
+
 export class Engine {
   constructor() {
     this.worker = null;
@@ -31,7 +34,7 @@ export class Engine {
   /** Wait for an output line that passes `test`; `onLine` sees every line meanwhile. */
   until(test, { onLine, timeout = 0 } = {}) {
     return new Promise((resolve, reject) => {
-      const timer = timeout && setTimeout(() => { this.listeners.delete(listen); reject(new Error('The chess engine stopped answering.')); }, timeout);
+      const timer = timeout && setTimeout(() => { this.listeners.delete(listen); reject(failure('silent', 'The chess engine stopped answering.')); }, timeout);
       const listen = (line) => {
         onLine?.(line);
         if (!test(line)) return;
@@ -52,7 +55,7 @@ export class Engine {
         for (const listen of [...this.listeners]) listen(String(event.data));
       });
       const failed = new Promise((_, reject) => {
-        this.worker.addEventListener('error', () => reject(new Error('Couldn’t start the chess engine.')), { once: true });
+        this.worker.addEventListener('error', () => reject(failure('start', 'Couldn’t start the chess engine.')), { once: true });
       });
       const ready = (async () => {
         this.send('uci');

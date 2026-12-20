@@ -66,10 +66,10 @@ const classic = {
 };
 
 export const PIECE_STYLES = [
-  { id: 'classic', name: 'Classic', set: classic },
-  { id: 'bold', name: 'Bold', set: bold },
-  { id: 'glossy', name: 'Glossy', set: glossy },
-  { id: 'slim', name: 'Slim', set: slim },
+  { id: 'classic', set: classic },
+  { id: 'bold', set: bold },
+  { id: 'glossy', set: glossy },
+  { id: 'slim', set: slim },
 ];
 
 let current = PIECE_STYLES.find((s) => s.id === 'classic');

@@ -11,6 +11,8 @@
 // turning the board in its head; the turning is done here, so the board always
 // comes back the usual way round, White at the bottom.
 
+import { language } from './i18n.js';
+
 export const MODEL = 'claude-opus-5-5';
 export const KEY_URL = 'https://platform.claude.com/settings/keys';
 
@@ -22,6 +24,7 @@ export class AiError extends Error {
 let sdk = null;
 const loadSdk = () => (sdk ??= import('./vendor/anthropic.js'));
 
+const NOTES_IN = { fr: 'French', es: 'Spanish', de: 'German' };
 const PROMPT = `This picture shows a chess position: a screenshot, a diagram from a book or magazine, or a photo of a real board, possibly at an angle. Copy the position down exactly.
 
 1. Find the board's 8×8 grid of squares. Ignore anything around it (move lists, clocks, captured pieces, arrows, menus).
@@ -78,7 +81,7 @@ export async function readBoard({ apiKey, image, onPhase = () => {}, signal }) {
         role: 'user',
         content: [
           { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } },
-          { type: 'text', text: PROMPT },
+          { type: 'text', text: PROMPT + (language() === 'en' ? '' : `\n\nWrite the notes in ${NOTES_IN[language()]}.`) },
         ],
       }],
       // Medium effort (Opus 5.5's default): at high effort it can deliberate over

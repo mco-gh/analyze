@@ -3,13 +3,13 @@
 // result is a FEN, which app.js opens for analysis.
 import * as Chess from './chess.js';
 import { Board, pieceEl } from './board.js';
+import { t } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY_STORE = 'analyze-claude-key';
 const MAX_SIDE = 1568;            // Claude scales larger pictures down to about this anyway
 const EMPTY = () => Array(64).fill(null);
 const TOOLS = ['move', 'K', 'Q', 'R', 'B', 'N', 'P', 'k', 'q', 'r', 'b', 'n', 'p', 'erase'];
-const NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
 
 export function getKey() { try { return localStorage.getItem(KEY_STORE) ?? ''; } catch { return ''; } }
 export function setKey(value) {
@@ -18,7 +18,7 @@ export function setKey(value) {
 
 /**
  * Wire up the setup screen. onAnalyze(fen, orient) opens a position for
- * analysis; onBack() leaves. Returns { open }.
+ * analysis; onBack() leaves. Returns { open, relabel }.
  */
 export function initSetup({ onAnalyze, onBack, toast }) {
   let squares = EMPTY();
@@ -88,24 +88,28 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     button.dataset.tool = id;
     if (id === 'move') {
       button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
-      button.setAttribute('aria-label', 'Move pieces');
     } else if (id === 'erase') {
       button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
-      button.setAttribute('aria-label', 'Remove pieces');
     } else {
       button.append(pieceEl(id));
-      button.setAttribute('aria-label', `Place ${id === id.toUpperCase() ? 'white' : 'black'} ${NAMES[id.toLowerCase()]}s`);
     }
     button.addEventListener('click', () => pick(id));
     $('palette').append(button);
   }
+  function nameTools() {
+    for (const button of $('palette').children) {
+      const id = button.dataset.tool;
+      if (id === 'move' || id === 'erase') { button.setAttribute('aria-label', t(id === 'move' ? 'tool.move' : 'tool.erase')); continue; }
+      const piece = t(`name.${id.toLowerCase()}`);
+      button.setAttribute('aria-label', t(id === id.toUpperCase() ? 'tool.w' : 'tool.b', { piece }));
+    }
+  }
+  nameTools();
   function pick(id) {
     tool = id;
     held = null;
     for (const button of $('palette').children) button.setAttribute('aria-pressed', String(button.dataset.tool === tool));
-    $('palette-help').textContent = tool === 'move'
-      ? 'Drag a piece to move it, or off the board to remove it. Or tap a piece, then a square.'
-      : tool === 'erase' ? 'Tap pieces to remove them.' : 'Tap squares to place this piece. Tap it again to take it off.';
+    $('palette-help').textContent = tool === 'move' ? t('palette.move') : t(tool === 'erase' ? 'palette.erase' : 'palette.place');
     hints();
   }
 
@@ -124,16 +128,17 @@ export function initSetup({ onAnalyze, onBack, toast }) {
   function problem() {
     const count = (p) => squares.filter((x) => x === p).length;
     if (count('K') !== 1 || count('k') !== 1) {
-      const say = (p, color) => (count(p) === 0 ? `${color} has no king` : count(p) > 1 ? `${color} has ${count(p)} kings` : '');
-      return `${[say('K', 'White'), say('k', 'Black')].filter(Boolean).join(' and ')}. Each side needs exactly one.`.replace(/^./, (c) => c.toUpperCase());
+      const say = (n, color) => (n === 0 ? t(`kings.none.${color}`) : n > 1 ? t(`kings.many.${color}`, { n }) : '');
+      const [a, b] = [say(count('K'), 'w'), say(count('k'), 'b')].filter(Boolean);
+      return b ? t('kings.both', { a, b }) : t('kings.single', { a });
     }
     const stray = squares.findIndex((p, sq) => p && p.toLowerCase() === 'p' && (sq < 8 || sq >= 56));
-    if (stray >= 0) return `There’s a pawn on ${Chess.squareName(stray)}. Pawns can’t stand on the first or last rank.`;
+    if (stray >= 0) return t('position.pawn', { square: Chess.squareName(stray) });
     const other = turn === 'w' ? 'b' : 'w';
     if (Chess.attacked(squares, Chess.kingSquare(squares, other), turn)) {
-      return `${other === 'w' ? 'White' : 'Black'} is in check, so it can’t be ${turn === 'w' ? 'White' : 'Black'}’s move. Switch who’s to move, or fix the position.`;
+      return t(other === 'w' ? 'position.check.w' : 'position.check.b');
     }
-    return Chess.fromFEN(fen()) ? '' : 'That isn’t a position Analyze can open.';
+    return Chess.fromFEN(fen()) ? '' : t('position.bad');
   }
 
   function changed({ instant = false } = {}) {
@@ -176,7 +181,7 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     return true;
   }
   $('fen-input').addEventListener('change', () => {
-    if (!readFen($('fen-input').value)) toast('That isn’t a FEN. It should start like rnbqkbnr/pppppppp/8/…');
+    if (!readFen($('fen-input').value)) toast(t('toast.notFen'));
     $('fen-input').value = fen();
     changed();
   });
@@ -189,7 +194,7 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     let ok = true;
     try { await navigator.clipboard.writeText(fen()); } catch { ok = false; }
     const tip = $('fen-copy').nextElementSibling;
-    tip.textContent = ok ? 'Copied' : 'Copy failed';
+    tip.textContent = t(ok ? 'copied' : 'copyFailed');
     setTimeout(() => { tip.textContent = ''; }, 1800);
   });
   $('analyze-pos').addEventListener('click', () => { if (!problem()) onAnalyze(fen(), view); });
@@ -215,12 +220,12 @@ export function initSetup({ onAnalyze, onBack, toast }) {
   $('shot-paste').addEventListener('click', async () => {
     try {
       for (const item of await navigator.clipboard.read()) {
-        const type = item.types.find((t) => t.startsWith('image/'));
+        const type = item.types.find((kind) => kind.startsWith('image/'));
         if (type) return usePicture(await item.getType(type));
       }
-      toast('There’s no picture on the clipboard. Copy one first.');
+      toast(t('toast.noClipPicture'));
     } catch {
-      toast('Couldn’t read the clipboard. Try pressing Ctrl+V (⌘V on a Mac) instead.');
+      toast(t('toast.noClipboard'));
     }
   });
   $('shot-clear').addEventListener('click', () => showPicture(null));
@@ -238,14 +243,14 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     $('shot').classList.remove('over');
     const file = [...(event.dataTransfer?.files ?? [])].find((f) => f.type.startsWith('image/'));
     if (file) usePicture(file);
-    else toast('That isn’t a picture.');
+    else toast(t('toast.notPicture'));
   });
 
   async function usePicture(blob) {
     try {
       showPicture({ bitmap: await createImageBitmap(blob), crop: null, url: URL.createObjectURL(blob) });
     } catch {
-      toast('Couldn’t open that picture. Try a PNG or JPEG.');
+      toast(t('toast.badPicture'));
     }
   }
 
@@ -325,18 +330,8 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     return { data: btoa(binary), mediaType: 'image/jpeg' };
   }
 
-  const MESSAGES = {
-    badkey: 'Anthropic didn’t accept that key. Check it at platform.claude.com, and paste it again.',
-    credit: 'Your Anthropic account is out of credit. Add some at platform.claude.com, then try again.',
-    quota: 'Anthropic is busy, or the key has hit its limit. Wait a minute and try again.',
-    network: 'Couldn’t reach Anthropic. Check your connection and try again.',
-    blocked: 'Claude wouldn’t read this picture. Try another one.',
-    noboard: 'Claude couldn’t find a chess board in that picture. Try cropping to the board, or another picture.',
-    timeout: 'Claude took too long to answer. Try again, or crop the picture to just the board.',
-    cutoff: 'Claude ran out of room before it finished. Try again, or crop the picture to just the board.',
-    bad: 'Claude’s answer didn’t make sense. Try again, or crop the picture to just the board.',
-  };
-  const PHASES = { sending: 'Sending the picture to Claude…', looking: 'Claude is studying the board…', writing: 'Claude is writing down the position…' };
+  // The kinds of trouble with a text of their own.
+  const MESSAGES = ['badkey', 'credit', 'quota', 'network', 'blocked', 'noboard', 'timeout', 'cutoff', 'bad'];
   let cancelRead = null;
   $('read-cancel').addEventListener('click', () => cancelRead?.());
 
@@ -354,7 +349,7 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     const began = Date.now();
     const tick = () => {
       const secs = Math.round((Date.now() - began) / 1000);
-      $('reading-text').textContent = `${PHASES[phase]} ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+      $('reading-text').textContent = `${t(`read.${phase}`)} ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     };
     tick();
     const clock = setInterval(tick, 1000);
@@ -385,17 +380,17 @@ export function initSetup({ onAnalyze, onBack, toast }) {
       board.setView(view);
       pick('move');
       changed({ instant: true });
-      const notes = [result.notes, result.fixed ? 'Some rows didn’t have 8 squares and were filled in or cut short.' : ''].filter(Boolean).join(' ');
+      const notes = [result.notes, result.fixed ? t('read.rows') : ''].filter(Boolean).join(' ');
       showNotes(notes);
       $('edit-board').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      toast('Done. Check the board against the picture and fix any squares.');
+      toast(t('read.done'));
     } catch (error) {
       if (run !== reading) return;
       if (error.kind === 'cancelled') return;
       if (error.kind === 'badkey') { setKey(''); $('key-field').hidden = false; $('key-input').value = ''; }
       console.warn('Analyze: reading the board failed:', error.kind, error.message);
       const detail = ['bad', 'cutoff'].includes(error.kind) && error.message !== error.kind ? ` (${error.message})` : '';
-      $('read-error').textContent = (MESSAGES[error.kind] ?? `Something went wrong: ${error.message}`) + detail;
+      $('read-error').textContent = (MESSAGES.includes(error.kind) ? t(`read.error.${error.kind}`) : t('read.error.other', { message: error.message })) + detail;
       $('read-error').hidden = false;
     } finally {
       clearInterval(clock);
@@ -410,7 +405,7 @@ export function initSetup({ onAnalyze, onBack, toast }) {
 
   function showNotes(text) {
     $('read-notes').hidden = !text;
-    $('read-notes').textContent = text ? `Claude says: ${text}` : '';
+    $('read-notes').textContent = text ? t('read.says', { text }) : '';
   }
 
   // ── Webcam ──
@@ -425,9 +420,7 @@ export function initSetup({ onAnalyze, onBack, toast }) {
       await $('camera-video').play();
       $('camera-snap').disabled = false;
     } catch (error) {
-      $('camera-error').textContent = error.name === 'NotAllowedError'
-        ? 'The browser wasn’t allowed to use the camera. Allow it in the address bar, or choose a picture instead.'
-        : 'Couldn’t start the camera. Choose a picture instead.';
+      $('camera-error').textContent = t(error.name === 'NotAllowedError' ? 'camera.denied' : 'camera.failed');
       $('camera-error').hidden = false;
     }
   }
@@ -463,5 +456,13 @@ export function initSetup({ onAnalyze, onBack, toast }) {
     if (image) usePicture(image);
   }
 
-  return { open };
+  /** Write again, in a new language, what this screen's scripts wrote. */
+  function relabel() {
+    nameTools();
+    pick(tool);
+    board.label();
+    changed({ instant: true });
+  }
+
+  return { open, relabel };
 }
