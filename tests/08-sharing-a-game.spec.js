@@ -17,7 +17,7 @@ test('a link opens the same game at the same move, seen from the same side', asy
   const friend = await (await browser.newContext()).newPage();
   await openApp(friend, link);
   await expect(friend).toHaveTitle(/^Ana vs Ben/);
-  expect(await moves(friend)).toBe('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#');
+  await expect.poll(() => moves(friend)).toBe('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#');
   await expectSquare(friend, 'h5', 'white queen');
   const top = async (name) => (await friend.getByRole('button', { name: new RegExp(`^${name}(,|$)`) }).boundingBox()).y;
   expect(await top('e1')).toBeLessThan(await top('e8')); // White is at the top

@@ -12,13 +12,13 @@ test('a Lichess link fetches the game', async ({ page }) => {
   await expect(page.getByText(/^Chess\.com doesn’t let other sites fetch its games/)).toBeVisible();
   await analyze(page, 'https://lichess.org/abcd1234/black');
   await expect(page).toHaveTitle(/^Ana vs Ben/);
-  expect(await moves(page)).toBe('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#');
+  await expect.poll(() => moves(page)).toBe('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#');
 });
 
 test('a PGN file opens, up to a move that cannot be read', async ({ page }) => {
   await openApp(page);
   await page.getByLabel('Open a PGN file').setInputFiles({ name: 'game.pgn', mimeType: 'text/plain', buffer: Buffer.from('1. e4 e5 2. Nf3 Kd3') });
   await expect(page.getByText(/Showing the game up to there\.$/)).toBeVisible();
-  expect(await moves(page)).toBe('e4 e5 Nf3');
+  await expect.poll(() => moves(page)).toBe('e4 e5 Nf3');
   await expectSquare(page, 'e2', 'white pawn');
 });

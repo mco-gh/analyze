@@ -8,7 +8,7 @@ test('a pasted game is stepped through, with its blunders pointed out', async ({
   await analyze(page, SHORT_GAME);
   await expect(page).toHaveTitle(/^Ana vs Ben/);
   await expect(page.getByText('1-0 · Ana won by checkmate')).toBeVisible();
-  expect(await moves(page)).toBe('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#');
+  await expect.poll(() => moves(page)).toBe('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#');
   await reviewed(page);
 
   await button(page, 'Next move').click();

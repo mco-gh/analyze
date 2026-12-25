@@ -17,5 +17,5 @@ test('try another move, follow the engine, and return to the game', async ({ pag
   await expectSquare(page, 'h5', 'white queen');
   await button(page, 'Next move').click();
   await expectSquare(page, 'f6', 'black knight');
-  expect(await moves(page)).toBe('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#');
+  await expect.poll(() => moves(page)).toBe('e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#');
 });

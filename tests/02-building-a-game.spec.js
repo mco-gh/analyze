@@ -10,15 +10,15 @@ test('with nothing pasted, you make the moves for both sides', async ({ page }) 
   await expect(page.getByText('Sicilian Defense')).toBeVisible();
   await move(page, 'g1 f3');
   await expect(page.getByText(/^Stockfish 19 · depth \d+/)).toBeVisible();
-  expect(await moves(page)).toBe('e4 c5 Nf3');
+  await expect.poll(() => moves(page)).toBe('e4 c5 Nf3');
 
   // Step back and play something else.
   await button(page, 'Previous move').click();
   await button(page, 'Previous move').click();
   await move(page, 'e7 e5');
   await expect(page.getByText('A new line from here: replaced the 2 moves that came next.')).toBeVisible();
-  expect(await moves(page)).toBe('e4 e5');
+  await expect.poll(() => moves(page)).toBe('e4 e5');
   await page.reload();
   await expectSquare(page, 'e5', 'black pawn');
-  expect(await moves(page)).toBe('e4 e5');
+  await expect.poll(() => moves(page)).toBe('e4 e5');
 });
