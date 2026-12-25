@@ -46,11 +46,11 @@ English piece letters.
 
 The app is an installable web app: `manifest.webmanifest` describes it, and `sw.js` is a network-first service worker, so it is always current when online and still opens offline (Stockfish included). The icons in `icons/` are rendered from the SVG sources by `bash build/icons/render.sh` (needs Google Chrome).
 
-This repo is mounted in [mco-gh/mco.dev](https://github.com/mco-gh/mco.dev) as a git submodule at `static/analyze`. After pushing a change here, update the submodule pointer there to publish it:
+This repo is mounted in [mco-gh/mco.dev](https://github.com/mco-gh/mco.dev) as a git submodule at `apps/analyze`. After pushing a change here, update the submodule pointer there to publish it:
 
 ```bash
 cd mco.dev
-git submodule update --remote static/analyze
+git submodule update --remote apps/analyze
 git commit -am "Update analyze"
 git push
 ```
