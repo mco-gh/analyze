@@ -113,8 +113,8 @@ a.icon-btn { color: inherit; }
 .btn.big { min-block-size: 3.4rem; font-size: 1.15rem; inline-size: 100%; }
 .btn.small { min-block-size: 2.3rem; padding: .3rem 1rem; font-size: .92rem; }
 .btn.ghost { background: transparent; }
-.btn.danger { background: var(--coral); border-color: transparent; color: #fff; }
-.danger-text { color: var(--coral); }
+.btn.danger { background: #d12f53; border-color: transparent; color: #fff; }
+.danger-text { color: light-dark(#d12f53, var(--coral)); }
 .btn svg { inline-size: 1.1rem; block-size: 1.1rem; }
 .toggle[aria-pressed="true"] { background: var(--violet); border-color: transparent; color: light-dark(#fff, #17122b); }
 .link-btn { border: 0; background: none; padding: .4rem; color: var(--violet); font-weight: 700; text-decoration: underline; cursor: pointer; }
@@ -408,7 +408,7 @@ body:has(#start[hidden]) .copyright { display: none; }
 [data-tone="inaccuracy"] { --tone: var(--tone-inaccuracy); }
 [data-tone="mistake"] { --tone: var(--tone-mistake); }
 [data-tone="blunder"] { --tone: var(--tone-blunder); }
-.tone-text { color: var(--tone); font-weight: 800; }
+.tone-text { color: light-dark(color-mix(in srgb, var(--tone) 68%, #000), var(--tone)); font-weight: 800; }
 code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; padding: .05em .3em; border-radius: 6px; background: var(--surface-2); }
 
 /* ── Start screen ── */
